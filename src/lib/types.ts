@@ -20,6 +20,7 @@ export interface Player extends GameObject {
 
 export interface Enemy extends GameObject {
   health: number;
+  maxHealth?: number;
   type: 'standard' | 'fast' | 'heavy' | 'boss';
   color: string;
   fireCooldown?: number;
