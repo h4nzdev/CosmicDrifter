@@ -5,6 +5,8 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import React, { useState, useEffect, useRef } from 'react';
+import { Volume2, VolumeX } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 // export const metadata: Metadata = {
 //   title: 'Cosmic Drifter',
@@ -74,13 +76,14 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased" onClick={handleFirstInteraction}>
+        <div className="absolute top-4 right-4 z-20">
+            <Button onClick={toggleMute} variant="outline" size="icon">
+              {isMuted ? <VolumeX /> : <Volume2 />}
+              <span className="sr-only">Toggle Sound</span>
+            </Button>
+        </div>
         <audio ref={audioRef} src="/backgroundmusic.mp3" loop />
-        {React.Children.map(children, child => 
-          React.isValidElement(child) 
-          // @ts-ignore
-          ? React.cloneElement(child, { isMuted, toggleMute }) 
-          : child
-        )}
+        {children}
         <Toaster />
       </body>
     </html>

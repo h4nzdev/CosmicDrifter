@@ -3,27 +3,15 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Rocket, InfinityIcon, BookOpen, Volume2, VolumeX } from 'lucide-react';
+import { Rocket, InfinityIcon, BookOpen } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-interface HomeProps {
-  isMuted?: boolean;
-  toggleMute?: () => void;
-}
-
-export default function Home({ isMuted, toggleMute }: HomeProps) {
+export default function Home() {
 
   return (
     <main 
       className="flex min-h-screen w-full flex-col items-center justify-center p-4"
     >
-      <div className="absolute top-4 right-4 z-20">
-          <Button onClick={toggleMute} variant="outline" size="icon">
-            {isMuted ? <VolumeX /> : <Volume2 />}
-            <span className="sr-only">Toggle Sound</span>
-          </Button>
-      </div>
-
       <div className="absolute inset-0 h-full w-full bg-background bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
       <div className="z-10 flex flex-col items-center text-center">
         <Rocket className="mb-6 h-20 w-20 text-primary" />
