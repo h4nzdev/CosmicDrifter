@@ -8,6 +8,13 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Play, Pause } from 'lucide-react';
 import GameOverDialog from './game-over-dialog';
+import { cn } from '@/lib/utils';
+
+type NotificationType = 'powerup' | 'boss';
+interface Notification {
+  message: string;
+  type: NotificationType;
+}
 
 const storyLevels: StoryLevel[] = [
   { level: 1, title: "The Anomaly", dialogue: ["Captain, we've detected a strange energy signature.", "A powerful looking ship is guarding it.", "Proceed with caution."], enemyCount: 10, scoreToAdvance: 80, boss: true, bossSpawned: false },
@@ -28,7 +35,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const [currentDialogue, setCurrentDialogue] = useState<string[]>([]);
   const [dialogueIndex, setDialogueIndex] = useState(0);
   const [isBossFight, setIsBossFight] = useState(false);
-  const [notification, setNotification] = useState<string | null>(null);
+  const [notification, setNotification] = useState<Notification | null>(null);
   const enemiesToSpawnRef = useRef(0);
   const storyLevelsRef = useRef<StoryLevel[]>(JSON.parse(JSON.stringify(storyLevels)));
 
@@ -47,13 +54,13 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const playerImageRef = useRef<HTMLImageElement>();
   const notificationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const showNotification = useCallback((message: string) => {
-    setNotification(message);
+  const showNotification = useCallback((message: string, type: NotificationType) => {
+    setNotification({ message, type });
     if (notificationTimeoutRef.current) {
-        clearTimeout(notificationTimeoutRef.current);
+      clearTimeout(notificationTimeoutRef.current);
     }
     notificationTimeoutRef.current = setTimeout(() => {
-        setNotification(null);
+      setNotification(null);
     }, 1000);
   }, []);
 
@@ -160,7 +167,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     });
     setIsBossFight(true);
     levelData.bossSpawned = true;
-    showNotification("Boss Incoming!");
+    showNotification("Boss Incoming!", 'boss');
   };
   
   // AI Difficulty Adjustment (for endless mode)
@@ -350,10 +357,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
           powerUpsRef.current.splice(i, 1);
           if (pu.type === 'doubleShot') {
             p.powerUps.doubleShot = { active: true, duration: 8 };
-            showNotification("Double Shot Activated!");
+            showNotification("Double Shot!", 'powerup');
           } else if (pu.type === 'cure') {
             setCuresCollected(c => c + 1);
-            showNotification("Cure Collected!");
+            showNotification("Cure Collected!", 'powerup');
             if (mode === 'story') {
               advanceLevel();
             }
@@ -506,9 +513,19 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       <canvas ref={canvasRef} className="h-full w-full" />
       
       {notification && (
-          <div className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50">
-              <p className="text-white text-3xl font-headline animate-in fade-in zoom-in-95">{notification}</p>
-          </div>
+        <div className="pointer-events-none absolute top-4 right-4 z-50 animate-in fade-in slide-in-from-right-8">
+          <p
+            className={cn(
+              'font-headline text-lg',
+              {
+                'text-green-400': notification.type === 'powerup',
+                'text-red-500': notification.type === 'boss',
+              }
+            )}
+          >
+            {notification.message}
+          </p>
+        </div>
       )}
 
       {['playing', 'paused'].includes(gameState) && (
@@ -592,5 +609,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-    
