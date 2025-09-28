@@ -56,6 +56,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const playerImageRef = useRef<HTMLImageElement>();
   const enemyImageRef = useRef<HTMLImageElement>();
   const boss1ImageRef = useRef<HTMLImageElement>();
+  const boss2ImageRef = useRef<HTMLImageElement>();
 
   const showNotification = useCallback((message: string, type: NotificationType) => {
     const newNotification = { id: Date.now(), message, type };
@@ -113,9 +114,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     let playerImageLoaded = false;
     let enemyImageLoaded = false;
     let boss1ImageLoaded = false;
+    let boss2ImageLoaded = false;
 
     const checkAllImagesLoaded = () => {
-        if(playerImageLoaded && enemyImageLoaded && boss1ImageLoaded) {
+        if(playerImageLoaded && enemyImageLoaded && boss1ImageLoaded && boss2ImageLoaded) {
             setGameState('menu');
         }
     }
@@ -156,6 +158,19 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     b1Img.onerror = () => {
         console.error("Failed to load boss1 image. Using fallback.");
         boss1ImageLoaded = true;
+        checkAllImagesLoaded();
+    }
+    
+    const b2Img = new Image();
+    b2Img.src = '/boss2.png';
+    b2Img.onload = () => {
+        boss2ImageRef.current = b2Img;
+        boss2ImageLoaded = true;
+        checkAllImagesLoaded();
+    }
+    b2Img.onerror = () => {
+        console.error("Failed to load boss2 image. Using fallback.");
+        boss2ImageLoaded = true;
         checkAllImagesLoaded();
     }
 
@@ -203,7 +218,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       x: canvas.width / 2, y: 100, radius: 40, speed: 100,
       health: bossHealth, maxHealth: bossHealth, type: 'boss', color: '#D82E2E',
       dx: Math.random() < 0.5 ? 1 : -1, dy: 0, fireCooldown: 1,
-      image: currentLevel === 1 ? boss1ImageRef.current : undefined
+      image: currentLevel === 1 ? boss1ImageRef.current : (currentLevel === 2 ? boss2ImageRef.current : undefined)
     };
 
     enemiesRef.current.push(newBoss);
@@ -324,7 +339,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       if ((shouldSpawnStoryEnemy || mode === 'endless') && Math.random() < 0.01 * spawnRate) {
           enemiesRef.current.push({
               x: Math.random() * canvas.width, y: -20, radius: 35, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
-              health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 2 + 0.5,
+              health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 0.5 + 0.1,
               image: enemyImageRef.current
           });
           if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
@@ -746,5 +761,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-    
