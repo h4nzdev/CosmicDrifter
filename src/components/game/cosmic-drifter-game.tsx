@@ -93,7 +93,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     storyLevelsRef.current = JSON.parse(JSON.stringify(storyLevels));
 
     playerRef.current = {
-      x: canvas.width / 2, y: canvas.height - 80, radius: 25, speed: 250, health: 100, maxHealth: 100,
+      x: canvas.width / 2, y: canvas.height - 80, radius: 35, speed: 250, health: 100, maxHealth: 100,
       dx: 0, dy: 0, isInvincible: false, powerUps: {}, image: playerImageRef.current
     };
     enemiesRef.current = [];
@@ -291,7 +291,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 
       if ((shouldSpawnStoryEnemy || mode === 'endless') && Math.random() < 0.01 * spawnRate) {
           enemiesRef.current.push({
-              x: Math.random() * canvas.width, y: -20, radius: 15, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
+              x: Math.random() * canvas.width, y: -20, radius: 25, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
               health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1
           });
           if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
@@ -639,5 +639,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-    
