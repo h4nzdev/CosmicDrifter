@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 
 type NotificationType = 'powerup' | 'boss';
 interface Notification {
+  id: number;
   message: string;
   type: NotificationType;
 }
@@ -35,7 +36,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const [currentDialogue, setCurrentDialogue] = useState<string[]>([]);
   const [dialogueIndex, setDialogueIndex] = useState(0);
   const [isBossFight, setIsBossFight] = useState(false);
-  const [notification, setNotification] = useState<Notification | null>(null);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const enemiesToSpawnRef = useRef(0);
   const storyLevelsRef = useRef<StoryLevel[]>(JSON.parse(JSON.stringify(storyLevels)));
   const [, setFrame] = useState(0);
@@ -54,15 +55,12 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const fireCooldownRef = useRef(0);
   const playerImageRef = useRef<HTMLImageElement>();
   const enemyImageRef = useRef<HTMLImageElement>();
-  const notificationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const showNotification = useCallback((message: string, type: NotificationType) => {
-    setNotification({ message, type });
-    if (notificationTimeoutRef.current) {
-      clearTimeout(notificationTimeoutRef.current);
-    }
-    notificationTimeoutRef.current = setTimeout(() => {
-      setNotification(null);
+    const newNotification = { id: Date.now(), message, type };
+    setNotifications(prev => [...prev, newNotification]);
+    setTimeout(() => {
+      setNotifications(prev => prev.filter(n => n.id !== newNotification.id));
     }, 1000);
   }, []);
 
@@ -255,10 +253,16 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       if (!p) return;
 
       // Update power-ups timers
-      if (p.powerUps.doubleShot?.active) {
-        p.powerUps.doubleShot.duration -= dt;
-        if (p.powerUps.doubleShot.duration <= 0) {
-          p.powerUps.doubleShot.active = false;
+      if (p.powerUps.multiShot?.active) {
+        p.powerUps.multiShot.duration -= dt;
+        if (p.powerUps.multiShot.duration <= 0) {
+          p.powerUps.multiShot.active = false;
+        }
+      }
+      if (p.powerUps.rapidFire?.active) {
+        p.powerUps.rapidFire.duration -= dt;
+        if (p.powerUps.rapidFire.duration <= 0) {
+          p.powerUps.rapidFire.active = false;
         }
       }
 
@@ -271,12 +275,20 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       // Auto-fire
       fireCooldownRef.current -= dt;
       if (fireCooldownRef.current <= 0) {
-        fireCooldownRef.current = 0.25; // Fire rate
-        if (p.powerUps.doubleShot?.active) {
-          bulletsRef.current.push({ owner: 'player', x: p.x - 10, y: p.y - p.radius, radius: 5, speed: 500, dx: 0, dy: -1 });
-          bulletsRef.current.push({ owner: 'player', x: p.x + 10, y: p.y - p.radius, radius: 5, speed: 500, dx: 0, dy: -1 });
-        } else {
-          bulletsRef.current.push({ owner: 'player', x: p.x, y: p.y - p.radius, radius: 5, speed: 500, dx: 0, dy: -1 });
+        const rapidFireLevel = p.powerUps.rapidFire?.level || 0;
+        fireCooldownRef.current = 0.25 - (rapidFireLevel * 0.05); // Fire rate
+        
+        const multiShotLevel = p.powerUps.multiShot?.level || 1;
+        
+        if (multiShotLevel === 1) {
+            bulletsRef.current.push({ owner: 'player', x: p.x, y: p.y - p.radius, radius: 5, speed: 500, dx: 0, dy: -1 });
+        } else if (multiShotLevel === 2) {
+            bulletsRef.current.push({ owner: 'player', x: p.x - 10, y: p.y - p.radius, radius: 5, speed: 500, dx: 0, dy: -1 });
+            bulletsRef.current.push({ owner: 'player', x: p.x + 10, y: p.y - p.radius, radius: 5, speed: 500, dx: 0, dy: -1 });
+        } else { // 3 or more
+            bulletsRef.current.push({ owner: 'player', x: p.x, y: p.y - p.radius, radius: 5, speed: 500, dx: 0, dy: -1 });
+            bulletsRef.current.push({ owner: 'player', x: p.x - 15, y: p.y - p.radius, radius: 5, speed: 500, dx: -0.1, dy: -1 });
+            bulletsRef.current.push({ owner: 'player', x: p.x + 15, y: p.y - p.radius, radius: 5, speed: 500, dx: 0.1, dy: -1 });
         }
       }
 
@@ -301,7 +313,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       
       // Spawn power-ups
       if (Math.random() < 0.002) {
-          powerUpsRef.current.push({ x: Math.random() * canvas.width, y: -20, radius: 12, speed: 100, dx: 0, dy: 1, type: 'doubleShot' });
+          powerUpsRef.current.push({ x: Math.random() * canvas.width, y: -20, radius: 12, speed: 100, dx: 0, dy: 1, type: 'multiShot' });
+      }
+      if (Math.random() < 0.001) {
+          powerUpsRef.current.push({ x: Math.random() * canvas.width, y: -20, radius: 12, speed: 100, dx: 0, dy: 1, type: 'rapidFire' });
       }
 
       // Update power-ups
@@ -406,9 +421,21 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
         const dist = Math.hypot(p.x - pu.x, p.y - pu.y);
         if (dist < p.radius + pu.radius) {
           powerUpsRef.current.splice(i, 1);
-          if (pu.type === 'doubleShot') {
-            p.powerUps.doubleShot = { active: true, duration: 8 };
-            showNotification("Double Shot!", 'powerup');
+          if (pu.type === 'multiShot') {
+              const currentLevel = p.powerUps.multiShot?.level || 1;
+              if (currentLevel < 3) {
+                p.powerUps.multiShot = { active: true, duration: 15, level: currentLevel + 1 };
+                showNotification("Weapon Upgrade!", 'powerup');
+              } else {
+                // Already at max, so increase fire rate instead
+                const currentRapidFire = p.powerUps.rapidFire?.level || 0;
+                p.powerUps.rapidFire = { active: true, duration: 15, level: Math.min(currentRapidFire + 1, 4) };
+                showNotification("Fire Rate Increased!", 'powerup');
+              }
+          } else if (pu.type === 'rapidFire') {
+              const currentRapidFire = p.powerUps.rapidFire?.level || 0;
+              p.powerUps.rapidFire = { active: true, duration: 15, level: Math.min(currentRapidFire + 1, 4) };
+              showNotification("Fire Rate Increased!", 'powerup');
           } else if (pu.type === 'cure') {
             setCuresCollected(c => c + 1);
             showNotification("Cure Collected!", 'powerup');
@@ -439,7 +466,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
           const height = p.radius * 2;
           ctx.drawImage(p.image, p.x - p.radius, p.y - p.radius, width, height);
         } else {
-          ctx.fillStyle = p.powerUps.doubleShot?.active ? '#FFD700' : '#A050BE';
+          ctx.fillStyle = p.powerUps.multiShot?.active ? '#FFD700' : '#A050BE';
           ctx.beginPath();
           ctx.moveTo(p.x, p.y - p.radius);
           ctx.lineTo(p.x - p.radius * 0.8, p.y + p.radius * 0.8);
@@ -494,7 +521,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 
       // Draw power-ups
       powerUpsRef.current.forEach(pu => {
-          if (pu.type === 'doubleShot') {
+          if (pu.type === 'multiShot') {
             ctx.fillStyle = '#FFD700';
             ctx.save();
             ctx.translate(pu.x, pu.y);
@@ -502,7 +529,16 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
             ctx.fillRect(-pu.radius, -pu.radius, pu.radius * 2, pu.radius * 2);
             ctx.restore();
             ctx.fillStyle = 'black';
-            ctx.fillText('D', pu.x-4, pu.y+4)
+            ctx.fillText('W', pu.x-4, pu.y+4)
+          } else if (pu.type === 'rapidFire') {
+            ctx.fillStyle = '#50B0BE';
+            ctx.save();
+            ctx.translate(pu.x, pu.y);
+            ctx.rotate(gameTimeRef.current * -2);
+            ctx.fillRect(-pu.radius, -pu.radius, pu.radius * 2, pu.radius * 2);
+            ctx.restore();
+            ctx.fillStyle = 'white';
+            ctx.fillText('F', pu.x-3, pu.y+4)
           } else if (pu.type === 'cure') {
             ctx.fillStyle = '#4CFF7E'; // A nice green for the cure
             ctx.beginPath();
@@ -559,11 +595,23 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       canvas.removeEventListener('pointermove', handlePointerMove);
       canvas.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('keydown', handleKeyDown);
-      if (notificationTimeoutRef.current) {
-        clearTimeout(notificationTimeoutRef.current);
-      }
     };
   }, [gameState, isBossFight, score, currentLevel, startLevel, mode, currentDialogue, dialogueIndex, resetGame, showNotification, advanceLevel]);
+
+  const getPowerUpTimer = () => {
+      const p = playerRef.current;
+      if (!p) return null;
+
+      const multiShotTime = p.powerUps.multiShot?.active ? Math.ceil(p.powerUps.multiShot.duration) : 0;
+      const rapidFireTime = p.powerUps.rapidFire?.active ? Math.ceil(p.powerUps.rapidFire.duration) : 0;
+      
+      const activeTimer = Math.max(multiShotTime, rapidFireTime);
+
+      if (activeTimer > 0) {
+        return `Power-Up Time: ${activeTimer}s`;
+      }
+      return null;
+  }
 
   return (
     <div className="relative h-full w-full">
@@ -593,28 +641,29 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
                     {gameState === 'paused' ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
                   </Button>
                 </div>
-                {notification && (
-                  <div className="text-right pt-2">
-                    <p
-                      className={cn(
-                        'font-headline text-sm animate-in fade-in slide-in-from-right-8',
-                        {
-                          'text-green-400': notification.type === 'powerup',
-                          'text-red-500': notification.type === 'boss',
-                        }
-                      )}
-                    >
-                      {notification.message}
-                    </p>
-                  </div>
-                )}
+                 <div className="text-right pt-2 h-10">
+                  {notifications.map(notification => (
+                      <p
+                        key={notification.id}
+                        className={cn(
+                          'font-headline text-sm animate-in fade-in slide-in-from-right-8',
+                          {
+                            'text-green-400': notification.type === 'powerup',
+                            'text-red-500': notification.type === 'boss',
+                          }
+                        )}
+                      >
+                        {notification.message}
+                      </p>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
 
-          {playerRef.current?.powerUps.doubleShot?.active && (
+          {playerRef.current?.powerUps && (
             <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 text-white font-bold text-sm">
-                Double Shot! Time left: {Math.ceil(playerRef.current.powerUps.doubleShot.duration)}s
+                {getPowerUpTimer()}
             </div>
           )}
         </>

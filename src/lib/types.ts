@@ -13,8 +13,8 @@ export interface Player extends GameObject {
   isInvincible: boolean;
   powerUps: {
     shield?: { active: boolean; duration: number };
-    rapidFire?: { active: boolean; duration: number; originalFireRate: number };
-    doubleShot?: { active: boolean; duration: number };
+    rapidFire?: { active: boolean; duration: number; level: number };
+    multiShot?: { active: boolean; duration: number; level: number };
   };
   image?: HTMLImageElement;
 }
@@ -31,7 +31,7 @@ export interface Bullet extends GameObject {
   owner?: 'player' | 'enemy';
 }
 
-export type PowerUpType = 'shield' | 'rapidFire' | 'health' | 'doubleShot' | 'cure';
+export type PowerUpType = 'shield' | 'rapidFire' | 'health' | 'multiShot' | 'cure';
 
 export interface PowerUp extends GameObject {
   type: PowerUpType;
