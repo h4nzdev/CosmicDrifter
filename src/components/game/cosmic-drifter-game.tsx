@@ -93,7 +93,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     storyLevelsRef.current = JSON.parse(JSON.stringify(storyLevels));
 
     playerRef.current = {
-      x: canvas.width / 2, y: canvas.height - 80, radius: 35, speed: 250, health: 100, maxHealth: 100,
+      x: canvas.width / 2, y: canvas.height - 80, radius: 45, speed: 250, health: 100, maxHealth: 100,
       dx: 0, dy: 0, isInvincible: false, powerUps: {}, image: playerImageRef.current
     };
     enemiesRef.current = [];
@@ -291,8 +291,8 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 
       if ((shouldSpawnStoryEnemy || mode === 'endless') && Math.random() < 0.01 * spawnRate) {
           enemiesRef.current.push({
-              x: Math.random() * canvas.width, y: -20, radius: 30, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
-              health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 3 + 2, // Start with random cooldown
+              x: Math.random() * canvas.width, y: -20, radius: 35, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
+              health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 2 + 1, // Start with random cooldown
           });
           if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
       }
@@ -322,7 +322,23 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
               if (e.fireCooldown <= 0) {
                   e.fireCooldown = 1.5 - (currentLevel * 0.1);
                   const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
-                  bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: 200, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+                  const baseSpeed = 200;
+
+                  if (currentLevel === 1) {
+                    // Level 1: Fires 1 bullet
+                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+                  } else if (currentLevel === 2) {
+                    // Level 2: Fires 2 bullets
+                    const spread = 0.15; // Radians
+                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
+                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
+                  } else {
+                    // Level 3 and 4: Fires 3 bullets
+                    const spread = 0.25; // Radians
+                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
+                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
+                  }
               }
             }
         } else {
