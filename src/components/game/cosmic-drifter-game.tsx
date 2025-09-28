@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useCallback } from 'react';
@@ -382,14 +383,6 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
           if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
       }
       
-      // Spawn power-ups
-      if (Math.random() < 0.0005) {
-          powerUpsRef.current.push({ x: Math.random() * canvas.width, y: -20, radius: 12, speed: 100, dx: 0, dy: 1, type: 'multiShot' });
-      }
-      if (Math.random() < 0.00025) {
-          powerUpsRef.current.push({ x: Math.random() * canvas.width, y: -20, radius: 12, speed: 100, dx: 0, dy: 1, type: 'rapidFire' });
-      }
-
       // Update power-ups
       powerUpsRef.current.forEach((pu, i) => {
         pu.y += pu.speed * dt;
@@ -466,6 +459,12 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
               
               if (e.type === 'boss') {
                   powerUpsRef.current.push({ x: e.x, y: e.y, radius: 15, speed: 100, dx: 0, dy: 1, type: 'cure' });
+                  
+                  // Drop a power-up based on level
+                  const powerUpType: PowerUp['type'] = currentLevel % 2 !== 0 ? 'multiShot' : 'rapidFire';
+                  const powerUpDropX = e.x + (currentLevel % 2 === 0 ? 30 : -30); // Drop them slightly apart
+                  powerUpsRef.current.push({ x: powerUpDropX, y: e.y, radius: 12, speed: 100, dx: 0, dy: 1, type: powerUpType });
+
                   setIsBossFight(false);
               }
               
