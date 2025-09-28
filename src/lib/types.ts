@@ -54,3 +54,12 @@ export interface StoryLevel {
   boss: boolean;
   bossSpawned: boolean;
 }
+
+export interface Explosion {
+  x: number;
+  y: number;
+  radius: number;
+  image: HTMLImageElement;
+  duration: number;
+  elapsedTime: number;
+}

@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import type { Player, Enemy, Bullet, PowerUp, Star, StoryLevel } from '@/lib/types';
+import type { Player, Enemy, Bullet, PowerUp, Star, StoryLevel, Explosion } from '@/lib/types';
 import { getAdaptiveDifficulty } from '@/app/actions';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
@@ -49,6 +49,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const bulletsRef = useRef<Bullet[]>([]);
   const powerUpsRef = useRef<PowerUp[]>([]);
   const starsRef = useRef<Star[]>([]);
+  const explosionsRef = useRef<Explosion[]>([]);
   const keysRef = useRef<Record<string, boolean>>({});
   const gameTimeRef = useRef(0);
   const lastFrameTimeRef = useRef(0);
@@ -60,6 +61,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const boss2ImageRef = useRef<HTMLImageElement>();
   const boss3ImageRef = useRef<HTMLImageElement>();
   const boss4ImageRef = useRef<HTMLImageElement>();
+  const explosionImageRef = useRef<HTMLImageElement>();
 
   const showNotification = useCallback((message: string, type: NotificationType) => {
     const newNotification = { id: Date.now(), message, type };
@@ -103,6 +105,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     enemiesRef.current = [];
     bulletsRef.current = [];
     powerUpsRef.current = [];
+    explosionsRef.current = [];
     setScore(0);
     if(mode === 'story') setCuresCollected(0);
     gameTimeRef.current = 0;
@@ -120,9 +123,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     let boss2ImageLoaded = false;
     let boss3ImageLoaded = false;
     let boss4ImageLoaded = false;
+    let explosionImageLoaded = false;
 
     const checkAllImagesLoaded = () => {
-        if(playerImageLoaded && enemyImageLoaded && boss1ImageLoaded && boss2ImageLoaded && boss3ImageLoaded && boss4ImageLoaded) {
+        if(playerImageLoaded && enemyImageLoaded && boss1ImageLoaded && boss2ImageLoaded && boss3ImageLoaded && boss4ImageLoaded && explosionImageLoaded) {
             setGameState('menu');
         }
     }
@@ -205,6 +209,19 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
         checkAllImagesLoaded();
     }
 
+    const exImg = new Image();
+    exImg.src = '/explosion.png';
+    exImg.onload = () => {
+        explosionImageRef.current = exImg;
+        explosionImageLoaded = true;
+        checkAllImagesLoaded();
+    }
+    exImg.onerror = () => {
+        console.error("Failed to load explosion image. Using fallback.");
+        explosionImageLoaded = true;
+        checkAllImagesLoaded();
+    }
+
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
@@ -244,7 +261,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     const levelData = storyLevelsRef.current[currentLevel - 1];
     if (!levelData || levelData.bossSpawned) return;
 
-    const bossHealth = 20 + (currentLevel * 20);
+    const bossHealth = 20 * currentLevel;
     const getBossImage = () => {
         if (currentLevel === 1) return boss1ImageRef.current;
         if (currentLevel === 2) return boss2ImageRef.current;
@@ -369,6 +386,14 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
         b.x += b.dx * b.speed * dt;
         if (b.y < 0 || b.y > canvas.height) bulletsRef.current.splice(i, 1);
       });
+
+      // Update explosions
+      explosionsRef.current.forEach((exp, i) => {
+        exp.elapsedTime += dt;
+        if (exp.elapsedTime >= exp.duration) {
+          explosionsRef.current.splice(i, 1);
+        }
+      });
       
       // Spawn enemies
       const spawnRate = mode === 'endless' ? difficultySettingsRef.current.enemySpawnRate : 2;
@@ -471,6 +496,17 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
                   const powerUpType: PowerUp['type'] = currentLevel % 2 !== 0 ? 'multiShot' : 'rapidFire';
                   const powerUpDropX = e.x + (currentLevel % 2 === 0 ? 30 : -30); // Drop them slightly apart
                   powerUpsRef.current.push({ x: powerUpDropX, y: e.y, radius: 12, speed: 100, dx: 0, dy: 1, type: powerUpType });
+
+                  if (explosionImageRef.current) {
+                    explosionsRef.current.push({
+                      x: e.x,
+                      y: e.y,
+                      radius: e.radius * 2,
+                      image: explosionImageRef.current,
+                      duration: 0.5,
+                      elapsedTime: 0,
+                    });
+                  }
 
                   setIsBossFight(false);
               }
@@ -635,6 +671,15 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
             ctx.font = 'bold 12px sans-serif';
             ctx.fillText('C', pu.x-4, pu.y+4);
           }
+      });
+
+      // Draw explosions
+      explosionsRef.current.forEach(exp => {
+        if (exp.image && exp.image.complete && exp.image.naturalHeight !== 0) {
+          const width = exp.radius * 2;
+          const height = exp.radius * 2;
+          ctx.drawImage(exp.image, exp.x - exp.radius, exp.y - exp.radius, width, height);
+        }
       });
     };
 
@@ -804,5 +849,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-    
