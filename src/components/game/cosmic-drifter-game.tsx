@@ -71,7 +71,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     if (!canvas) return;
 
     playerRef.current = {
-      x: canvas.width / 2, y: canvas.height - 60, radius: 20, speed: 250, health: 100, maxHealth: 100,
+      x: canvas.width / 2, y: canvas.height - 60, radius: 30, speed: 250, health: 100, maxHealth: 100,
       dx: 0, dy: 0, isInvincible: false, powerUps: {}, image: playerImageRef.current
     };
     enemiesRef.current = [];
