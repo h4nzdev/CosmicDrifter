@@ -44,7 +44,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const lastFrameTimeRef = useRef(0);
   const difficultySettingsRef = useRef({ enemySpawnRate: 1, enemyAttackPower: 1, enemySpeed: 1, powerUpFrequency: 0.1 });
   const fireCooldownRef = useRef(0);
-  const playerImageRef = useRef<HTMLImageElement>(new Image());
+  const playerImageRef = useRef<HTMLImageElement>();
 
   const startLevel = useCallback((level: number) => {
     const canvas = canvasRef.current;
@@ -90,8 +90,15 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 
     const placeholder = PlaceHolderImages.find(p => p.id === 'player-ship');
     if (placeholder) {
-      playerImageRef.current.src = placeholder.imageUrl;
-      playerImageRef.current.onload = () => {
+      const img = new Image();
+      img.src = placeholder.imageUrl;
+      img.onload = () => {
+        playerImageRef.current = img;
+        setGameState('menu');
+      }
+      img.onerror = () => {
+        // If image fails to load, proceed without it
+        console.error("Failed to load player ship image.");
         setGameState('menu');
       }
     } else {
@@ -561,3 +568,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    
