@@ -24,7 +24,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const { toast } = useToast();
 
   // Game state
-  const [gameState, setGameState] = useState<'menu' | 'playing' | 'paused' | 'gameOver' | 'levelTransition' | 'storyEnd'>('menu');
+  const [gameState, setGameState] = useState<'loading' | 'menu' | 'playing' | 'paused' | 'gameOver' | 'levelTransition' | 'storyEnd'>('loading');
   const [score, setScore] = useState(0);
   const [currentLevel, setCurrentLevel] = useState(1);
   const [curesCollected, setCuresCollected] = useState(0);
@@ -44,7 +44,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const lastFrameTimeRef = useRef(0);
   const difficultySettingsRef = useRef({ enemySpawnRate: 1, enemyAttackPower: 1, enemySpeed: 1, powerUpFrequency: 0.1 });
   const fireCooldownRef = useRef(0);
-  const playerImageRef = useRef<HTMLImageElement>();
+  const playerImageRef = useRef<HTMLImageElement>(new Image());
 
   const startLevel = useCallback((level: number) => {
     const canvas = canvasRef.current;
@@ -87,13 +87,16 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    
-    const playerImage = new Image();
+
     const placeholder = PlaceHolderImages.find(p => p.id === 'player-ship');
     if (placeholder) {
-      playerImage.src = placeholder.imageUrl;
+      playerImageRef.current.src = placeholder.imageUrl;
+      playerImageRef.current.onload = () => {
+        setGameState('menu');
+      }
+    } else {
+        setGameState('menu');
     }
-    playerImageRef.current = playerImage;
 
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -104,9 +107,11 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       size: Math.random() * 2 + 1,
       speed: Math.random() * 30 + 10,
     }));
+  }, []);
 
+  const startGame = () => {
     resetGame();
-  }, [resetGame]);
+  }
 
   const handleNextDialogue = () => {
     if (dialogueIndex < currentDialogue.length - 1) {
@@ -456,11 +461,13 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
         }
     };
 
-    canvas.addEventListener('pointermove', handlePointerMove);
-    canvas.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('keydown', handleKeyDown);
-    
-    animationFrameId = requestAnimationFrame(gameLoop);
+    if (gameState !== 'loading' && gameState !== 'menu') {
+      canvas.addEventListener('pointermove', handlePointerMove);
+      canvas.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('keydown', handleKeyDown);
+      
+      animationFrameId = requestAnimationFrame(gameLoop);
+    }
 
     return () => {
       cancelAnimationFrame(animationFrameId);
@@ -506,10 +513,16 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
         </div>
       )}
 
+      {gameState === 'loading' && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm">
+            <h2 className="font-headline text-5xl mb-8">Loading Assets...</h2>
+        </div>
+      )}
+
       {gameState === 'menu' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm">
             <h2 className="font-headline text-5xl mb-8">Ready?</h2>
-            <Button size="lg" onClick={resetGame}>Start Game</Button>
+            <Button size="lg" onClick={startGame}>Start Game</Button>
         </div>
       )}
 
@@ -523,7 +536,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       <GameOverDialog
         isOpen={gameState === 'gameOver'}
         score={score}
-        onRestart={resetGame}
+        onRestart={startGame}
       />
 
       {(gameState === 'levelTransition' || gameState === 'storyEnd') && (
@@ -548,5 +561,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-    
