@@ -512,29 +512,36 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       )}
 
       {['playing', 'paused'].includes(gameState) && (
-        <div className="pointer-events-none absolute top-0 left-0 w-full p-4 text-white">
-          <div className="mx-auto flex max-w-4xl items-center justify-between">
-            <div className="w-1/3">
-              <p className="text-sm text-muted-foreground">Health</p>
-              <Progress value={playerRef.current?.health || 0} className="h-4" />
-            </div>
-            <div className="text-center">
-              <p className="font-headline text-4xl">{score}</p>
-              <p className="text-sm text-muted-foreground">{mode === 'story' ? `Level ${currentLevel}` : 'Endless'}</p>
-            </div>
-            <div className="flex w-1/3 items-center justify-end gap-2">
-              {mode === 'story' && (
-                <div className="text-right">
-                  <p className="font-headline text-2xl text-green-400">{curesCollected} / 4</p>
-                  <p className="text-sm text-muted-foreground">Cures</p>
-                </div>
-              )}
-              <Button size="sm" variant="outline" className="pointer-events-auto" onClick={() => setGameState(g => g === 'playing' ? 'paused' : 'playing')}>
-                {gameState === 'paused' ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-              </Button>
+        <>
+          <div className="pointer-events-none absolute top-0 left-0 w-full p-4 text-white">
+            <div className="mx-auto flex max-w-4xl items-center justify-between">
+              <div className="w-1/3">
+                <p className="text-sm text-muted-foreground">Health</p>
+                <Progress value={playerRef.current?.health || 0} className="h-4" />
+              </div>
+              <div className="text-center">
+                <p className="font-headline text-4xl">{score}</p>
+                <p className="text-sm text-muted-foreground">{mode === 'story' ? `Level ${currentLevel}` : 'Endless'}</p>
+              </div>
+              <div className="flex w-1/3 items-center justify-end gap-2">
+                {mode === 'story' && (
+                  <div className="text-right">
+                    <p className="font-headline text-2xl text-green-400">{curesCollected} / 4</p>
+                    <p className="text-sm text-muted-foreground">Cures</p>
+                  </div>
+                )}
+                <Button size="sm" variant="outline" className="pointer-events-auto" onClick={() => setGameState(g => g === 'playing' ? 'paused' : 'playing')}>
+                  {gameState === 'paused' ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
+          {playerRef.current?.powerUps.doubleShot?.active && (
+            <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 text-white font-bold">
+                Double Shot! Time left: {Math.ceil(playerRef.current.powerUps.doubleShot.duration)}s
+            </div>
+          )}
+        </>
       )}
 
       {gameState === 'loading' && (
@@ -585,3 +592,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    
