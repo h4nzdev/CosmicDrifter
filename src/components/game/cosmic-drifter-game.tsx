@@ -13,7 +13,7 @@ import GameOverDialog from './game-over-dialog';
 const storyLevels: StoryLevel[] = [
   { level: 1, title: "The Anomaly", dialogue: ["Captain, we've detected a strange energy signature.", "A powerful looking ship is guarding it.", "Proceed with caution."], enemyCount: 10, scoreToAdvance: 250, boss: true },
   { level: 2, title: "First Contact", dialogue: ["Another one!", "They don't seem friendly. Defend yourself!"], enemyCount: 20, scoreToAdvance: 500, boss: true },
-  { level: 3, title: "The Swarm", dialogue: ["They're coming in waves!", "Hold them off while we analyze their patterns. Another big one inbound!"], enemyCount: 30, scoreToAdvance: 1000, boss: true },
+  { level: 3, title: "The Swarm", dialogue: ["They're coming in waves!", "Hold them off while we analyze their patterns. Another big one inbound!"], enemyCount: 30, scoreToAdvance: 500, boss: true },
   { level: 4, title: "The Source", dialogue: ["A massive vessel is approaching!", "This must be the source. Take it down and secure the cure!"], enemyCount: 40, scoreToAdvance: 1500, boss: true },
   { level: 5, title: "Humanity's Hope", dialogue: ["You did it! You secured the final piece of the cure.", "Let's get it home..."], enemyCount: 0, scoreToAdvance: 99999, boss: false },
 ];
@@ -520,3 +520,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    

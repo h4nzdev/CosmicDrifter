@@ -48,3 +48,5 @@ export default function GameOverDialog({ isOpen, score, onRestart }: GameOverDia
     </AlertDialog>
   );
 }
+
+    
