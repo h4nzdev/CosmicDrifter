@@ -252,10 +252,6 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     }));
   }, [resetGame]);
 
-  const startGame = () => {
-    startLevel(1);
-  }
-
   const handleNextDialogue = () => {
     if (dialogueIndex < currentDialogue.length - 1) {
       setDialogueIndex(prev => prev + 1);
@@ -946,7 +942,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       {gameState === 'menu' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm">
             <h2 className="font-headline text-5xl mb-8">Ready?</h2>
-            <Button size="lg" onClick={startGame}>Start Game</Button>
+            <Button size="lg" onClick={() => startLevel(1)}>Start Game</Button>
         </div>
       )}
 
