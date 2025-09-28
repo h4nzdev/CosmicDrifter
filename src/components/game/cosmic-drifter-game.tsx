@@ -375,10 +375,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       p.dy = 0;
 
       // Keyboard movement
-      if (keysRef.current['ArrowUp'] || keysRef.current['w']) p.dy = -1;
-      if (keysRef.current['ArrowDown'] || keysRef.current['s']) p.dy = 1;
-      if (keysRef.current['ArrowLeft'] || keysRef.current['a']) p.dx = -1;
-      if (keysRef.current['ArrowRight'] || keysRef.current['d']) p.dx = 1;
+      if (keysRef.current['arrowup'] || keysRef.current['w']) p.dy = -1;
+      if (keysRef.current['arrowdown'] || keysRef.current['s']) p.dy = 1;
+      if (keysRef.current['arrowleft'] || keysRef.current['a']) p.dx = -1;
+      if (keysRef.current['arrowright'] || keysRef.current['d']) p.dx = 1;
 
       // Normalize diagonal movement
       if (p.dx !== 0 && p.dy !== 0) {
@@ -814,8 +814,8 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     };
 
     if (gameState !== 'loading' && gameState !== 'menu') {
-      // canvas.addEventListener('pointermove', handlePointerMove);
-      // canvas.addEventListener('pointerup', handlePointerUp);
+      canvas.addEventListener('pointermove', handlePointerMove);
+      canvas.addEventListener('pointerup', handlePointerUp);
       window.addEventListener('keydown', handleKeyDown);
       window.addEventListener('keyup', handleKeyUp);
       
@@ -824,8 +824,8 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 
     return () => {
       cancelAnimationFrame(animationFrameId);
-      // canvas.removeEventListener('pointermove', handlePointerMove);
-      // canvas.removeEventListener('pointerup', handlePointerUp);
+      canvas.removeEventListener('pointermove', handlePointerMove);
+      canvas.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
