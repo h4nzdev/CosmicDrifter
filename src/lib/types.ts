@@ -25,6 +25,7 @@ export interface Enemy extends GameObject {
   type: 'standard' | 'fast' | 'heavy' | 'boss';
   color: string;
   fireCooldown?: number;
+  image?: HTMLImageElement;
 }
 
 export interface Bullet extends GameObject {

@@ -55,6 +55,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const fireCooldownRef = useRef(0);
   const playerImageRef = useRef<HTMLImageElement>();
   const enemyImageRef = useRef<HTMLImageElement>();
+  const boss1ImageRef = useRef<HTMLImageElement>();
 
   const showNotification = useCallback((message: string, type: NotificationType) => {
     const newNotification = { id: Date.now(), message, type };
@@ -111,9 +112,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     
     let playerImageLoaded = false;
     let enemyImageLoaded = false;
+    let boss1ImageLoaded = false;
 
     const checkAllImagesLoaded = () => {
-        if(playerImageLoaded && enemyImageLoaded) {
+        if(playerImageLoaded && enemyImageLoaded && boss1ImageLoaded) {
             setGameState('menu');
         }
     }
@@ -141,6 +143,19 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     eImg.onerror = () => {
         console.error("Failed to load enemy image. Using fallback.");
         enemyImageLoaded = true;
+        checkAllImagesLoaded();
+    }
+    
+    const b1Img = new Image();
+    b1Img.src = '/boss1.png';
+    b1Img.onload = () => {
+        boss1ImageRef.current = b1Img;
+        boss1ImageLoaded = true;
+        checkAllImagesLoaded();
+    }
+    b1Img.onerror = () => {
+        console.error("Failed to load boss1 image. Using fallback.");
+        boss1ImageLoaded = true;
         checkAllImagesLoaded();
     }
 
@@ -184,11 +199,14 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     if (!levelData || levelData.bossSpawned) return;
 
     const bossHealth = 20 + (currentLevel * 20);
-    enemiesRef.current.push({
+    const newBoss: Enemy = {
       x: canvas.width / 2, y: 100, radius: 40, speed: 100,
       health: bossHealth, maxHealth: bossHealth, type: 'boss', color: '#D82E2E',
-      dx: Math.random() < 0.5 ? 1 : -1, dy: 0, fireCooldown: 1
-    });
+      dx: Math.random() < 0.5 ? 1 : -1, dy: 0, fireCooldown: 1,
+      image: currentLevel === 1 ? boss1ImageRef.current : undefined
+    };
+
+    enemiesRef.current.push(newBoss);
     setIsBossFight(true);
     levelData.bossSpawned = true;
     showNotification("Boss Incoming!", 'boss');
@@ -307,6 +325,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
           enemiesRef.current.push({
               x: Math.random() * canvas.width, y: -20, radius: 35, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
               health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 2 + 0.5,
+              image: enemyImageRef.current
           });
           if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
       }
@@ -495,36 +514,37 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       
       // Draw enemies
       enemiesRef.current.forEach(e => {
-        ctx.fillStyle = e.color;
-        if (e.type === 'boss') {
+        if (e.image && e.image.complete && e.image.naturalHeight !== 0) {
+          const width = e.radius * 2;
+          const height = e.radius * 2;
+          ctx.drawImage(e.image, e.x - e.radius, e.y - e.radius, width, height);
+        } else {
+          ctx.fillStyle = e.color;
+          if (e.type === 'boss') {
             ctx.beginPath();
             ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
             ctx.fill();
-            // Draw boss health bar
-            if (e.maxHealth) {
-              const barWidth = e.radius * 2;
-              const barHeight = 10;
-              const barX = e.x - e.radius;
-              const barY = e.y - e.radius - 20;
-              const healthPercentage = e.health / e.maxHealth;
-              
-              ctx.fillStyle = '#444';
-              ctx.fillRect(barX, barY, barWidth, barHeight);
-              
-              ctx.fillStyle = '#D82E2E';
-              ctx.fillRect(barX, barY, barWidth * healthPercentage, barHeight);
+          } else {
+            ctx.fillRect(e.x - e.radius, e.y - e.radius, e.radius * 2, e.radius * 2);
+          }
+        }
 
-              ctx.strokeStyle = 'white';
-              ctx.strokeRect(barX, barY, barWidth, barHeight);
-            }
-        } else {
-            if (enemyImageRef.current && enemyImageRef.current.complete && enemyImageRef.current.naturalHeight !== 0) {
-              const width = e.radius * 2;
-              const height = e.radius * 2;
-              ctx.drawImage(enemyImageRef.current, e.x - e.radius, e.y - e.radius, width, height);
-            } else {
-              ctx.fillRect(e.x - e.radius, e.y - e.radius, e.radius * 2, e.radius * 2);
-            }
+        // Draw boss health bar
+        if (e.type === 'boss' && e.maxHealth) {
+          const barWidth = e.radius * 2;
+          const barHeight = 10;
+          const barX = e.x - e.radius;
+          const barY = e.y - e.radius - 20;
+          const healthPercentage = e.health / e.maxHealth;
+          
+          ctx.fillStyle = '#444';
+          ctx.fillRect(barX, barY, barWidth, barHeight);
+          
+          ctx.fillStyle = '#D82E2E';
+          ctx.fillRect(barX, barY, barWidth * healthPercentage, barHeight);
+
+          ctx.strokeStyle = 'white';
+          ctx.strokeRect(barX, barY, barWidth, barHeight);
         }
       });
 
