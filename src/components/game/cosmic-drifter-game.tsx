@@ -18,11 +18,11 @@ interface Notification {
 }
 
 const storyLevels: StoryLevel[] = [
-  { level: 1, title: "The Anomaly", dialogue: ["Captain, we've found a piece of the space station.", "Something is guarding it.", "Let's retrieve the first part of the cure."], enemyCount: 10, scoreToAdvance: 80, boss: true, bossSpawned: false },
-  { level: 2, title: "First Contact", dialogue: ["Another section of the station!", "They don't seem friendly. Defend yourself to get the next piece!"], enemyCount: 20, scoreToAdvance: 250, boss: true, bossSpawned: false },
-  { level: 3, title: "The Swarm", dialogue: ["They're coming in waves!", "Hold them off while we analyze their patterns. We need that third piece!"], enemyCount: 30, scoreToAdvance: 500, boss: true, bossSpawned: false },
-  { level: 4, title: "The Source", dialogue: ["A massive vessel is guarding the final section!", "This is it. Take it down and secure the final piece of the cure!"], enemyCount: 40, scoreToAdvance: 500, boss: true, bossSpawned: false },
-  { level: 5, title: "Humanity's Hope", dialogue: ["You did it! You secured the final piece of the cure.", "Let's get it home..."], enemyCount: 0, scoreToAdvance: 99999, boss: false, bossSpawned: false },
+  { level: 1, title: "The Anomaly", dialogue: ["Captain, we've found a piece of the space station.", "Something is guarding it.", "Let's retrieve the first part of the cure."], enemyCount: 10, boss: true, bossSpawned: false },
+  { level: 2, title: "First Contact", dialogue: ["Another section of the station!", "They don't seem friendly. Defend yourself to get the next piece!"], enemyCount: 20, boss: true, bossSpawned: false },
+  { level: 3, title: "The Swarm", dialogue: ["They're coming in waves!", "Hold them off while we analyze their patterns. We need that third piece!"], enemyCount: 30, boss: true, bossSpawned: false },
+  { level: 4, title: "The Source", dialogue: ["A massive vessel is guarding the final section!", "This is it. Take it down and secure the final piece of the cure!"], enemyCount: 40, boss: true, bossSpawned: false },
+  { level: 5, title: "Humanity's Hope", dialogue: ["You did it! You secured the final piece of the cure.", "Let's get it home..."], enemyCount: 0, boss: false, bossSpawned: false },
 ];
 
 const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
@@ -61,6 +61,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const boss3ImageRef = useRef<HTMLImageElement>();
   const boss4ImageRef = useRef<HTMLImageElement>();
   const explosionImageRef = useRef<HTMLImageElement>();
+  const isPointerDownRef = useRef(false);
 
   const showNotification = useCallback((message: string, type: NotificationType) => {
     const newNotification = { id: Date.now(), message, type };
@@ -370,9 +371,11 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
         }
       }
       
-      // Reset velocity from keys, pointer move will override if active
-      p.dx = 0;
-      p.dy = 0;
+      // Reset velocity from keys, pointer move will override if active if pointer is down
+      if(!isPointerDownRef.current) {
+        p.dx = 0;
+        p.dy = 0;
+      }
 
       // Keyboard movement
       if (keysRef.current['arrowup'] || keysRef.current['w']) p.dy = -1;
@@ -598,7 +601,6 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
          // Collision: player vs boss laser
          if(e.type === 'boss' && e.isFiringLaser && !p.isInvincible) {
             const laserWidth = 10;
-            const laserLength = canvas.height;
             const laserX = e.x - laserWidth / 2;
             const laserY = e.y;
             
@@ -653,9 +655,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       if (mode === 'story' && !isBossFight && enemiesToSpawnRef.current <= 0 && enemiesRef.current.length === 0) {
         const levelData = storyLevelsRef.current[currentLevel - 1];
         if (levelData && levelData.boss && !levelData.bossSpawned) {
-            if (score >= levelData.scoreToAdvance) {
-              spawnBoss(canvas);
-            }
+          spawnBoss(canvas);
         }
       }
     };
@@ -778,7 +778,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-        if (gameState !== 'playing' || !playerRef.current) return;
+        if (gameState !== 'playing' || !playerRef.current || !isPointerDownRef.current) return;
         const rect = canvas.getBoundingClientRect();
         const targetX = e.clientX - rect.left;
         const targetY = e.clientY - rect.top;
@@ -794,8 +794,14 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
             p.dy = 0;
         }
     };
+    
+    const handlePointerDown = (e: PointerEvent) => {
+        isPointerDownRef.current = true;
+        handlePointerMove(e); // Start moving immediately
+    };
 
     const handlePointerUp = () => {
+        isPointerDownRef.current = false;
         if(playerRef.current) {
             playerRef.current.dx = 0;
             playerRef.current.dy = 0;
@@ -814,8 +820,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     };
 
     if (gameState !== 'loading' && gameState !== 'menu') {
+      canvas.addEventListener('pointerdown', handlePointerDown);
       canvas.addEventListener('pointermove', handlePointerMove);
       canvas.addEventListener('pointerup', handlePointerUp);
+      canvas.addEventListener('pointerleave', handlePointerUp);
       window.addEventListener('keydown', handleKeyDown);
       window.addEventListener('keyup', handleKeyUp);
       
@@ -824,8 +832,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 
     return () => {
       cancelAnimationFrame(animationFrameId);
+      canvas.removeEventListener('pointerdown', handlePointerDown);
       canvas.removeEventListener('pointermove', handlePointerMove);
       canvas.removeEventListener('pointerup', handlePointerUp);
+      canvas.removeEventListener('pointerleave', handlePointerUp);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
@@ -950,3 +960,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    
