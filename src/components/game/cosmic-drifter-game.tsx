@@ -291,8 +291,8 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 
       if ((shouldSpawnStoryEnemy || mode === 'endless') && Math.random() < 0.01 * spawnRate) {
           enemiesRef.current.push({
-              x: Math.random() * canvas.width, y: -20, radius: 25, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
-              health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1
+              x: Math.random() * canvas.width, y: -20, radius: 30, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
+              health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 3 + 2, // Start with random cooldown
           });
           if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
       }
@@ -327,6 +327,14 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
             }
         } else {
             e.y += e.dy * e.speed * dt;
+            if (currentLevel > 1 && e.fireCooldown) {
+                e.fireCooldown -= dt;
+                if (e.fireCooldown <= 0) {
+                    e.fireCooldown = 3; // Reset cooldown
+                    const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
+                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 5, speed: 150, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+                }
+            }
         }
         if (e.y > canvas.height + e.radius) enemiesRef.current.splice(i, 1);
       });
@@ -639,3 +647,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    
