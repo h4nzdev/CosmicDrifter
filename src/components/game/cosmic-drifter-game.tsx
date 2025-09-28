@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useCallback } from 'react';
@@ -9,6 +10,7 @@ import Link from 'next/link';
 import { Play, Pause } from 'lucide-react';
 import GameOverDialog from './game-over-dialog';
 import { cn } from '@/lib/utils';
+import { useAudio } from '@/hooks/use-audio';
 
 type NotificationType = 'powerup' | 'boss';
 interface Notification {
@@ -27,6 +29,7 @@ const storyLevels: StoryLevel[] = [
 
 const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { isMuted } = useAudio();
 
   // Game state
   const [gameState, setGameState] = useState<'loading' | 'menu' | 'playing' | 'paused' | 'gameOver' | 'levelTransition' | 'storyEnd'>('loading');
@@ -61,6 +64,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const boss3ImageRef = useRef<HTMLImageElement>();
   const boss4ImageRef = useRef<HTMLImageElement>();
   const explosionImageRef = useRef<HTMLImageElement>();
+  const shootingSoundRef = useRef<HTMLAudioElement>();
   const isPointerDownRef = useRef(false);
 
   const showNotification = useCallback((message: string, type: NotificationType) => {
@@ -124,11 +128,24 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     let boss3ImageLoaded = false;
     let boss4ImageLoaded = false;
     let explosionImageLoaded = false;
+    let shootingSoundLoaded = false;
 
-    const checkAllImagesLoaded = () => {
-        if(playerImageLoaded && enemyImageLoaded && boss1ImageLoaded && boss2ImageLoaded && boss3ImageLoaded && boss4ImageLoaded && explosionImageLoaded) {
+    const checkAllAssetsLoaded = () => {
+        if(playerImageLoaded && enemyImageLoaded && boss1ImageLoaded && boss2ImageLoaded && boss3ImageLoaded && boss4ImageLoaded && explosionImageLoaded && shootingSoundLoaded) {
             setGameState('menu');
         }
+    }
+    
+    const shootingSound = new Audio('/shootingsound.mp3');
+    shootingSound.oncanplaythrough = () => {
+        shootingSoundRef.current = shootingSound;
+        shootingSoundLoaded = true;
+        checkAllAssetsLoaded();
+    };
+    shootingSound.onerror = () => {
+        console.error("Failed to load shooting sound.");
+        shootingSoundLoaded = true;
+        checkAllAssetsLoaded();
     }
 
     const pImg = new Image();
@@ -136,12 +153,12 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     pImg.onload = () => {
       playerImageRef.current = pImg;
       playerImageLoaded = true;
-      checkAllImagesLoaded();
+      checkAllAssetsLoaded();
     }
     pImg.onerror = () => {
       console.error("Failed to load player ship image. Using fallback.");
       playerImageLoaded = true;
-      checkAllImagesLoaded();
+      checkAllAssetsLoaded();
     }
 
     const eImg = new Image();
@@ -149,12 +166,12 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     eImg.onload = () => {
         enemyImageRef.current = eImg;
         enemyImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
     eImg.onerror = () => {
         console.error("Failed to load enemy image. Using fallback.");
         enemyImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
     
     const b1Img = new Image();
@@ -162,12 +179,12 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     b1Img.onload = () => {
         boss1ImageRef.current = b1Img;
         boss1ImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
     b1Img.onerror = () => {
         console.error("Failed to load boss1 image. Using fallback.");
         boss1ImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
     
     const b2Img = new Image();
@@ -175,12 +192,12 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     b2Img.onload = () => {
         boss2ImageRef.current = b2Img;
         boss2ImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
     b2Img.onerror = () => {
         console.error("Failed to load boss2 image. Using fallback.");
         boss2ImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
 
     const b3Img = new Image();
@@ -188,12 +205,12 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     b3Img.onload = () => {
         boss3ImageRef.current = b3Img;
         boss3ImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
     b3Img.onerror = () => {
         console.error("Failed to load boss3 image. Using fallback.");
         boss3ImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
     
     const b4Img = new Image();
@@ -201,12 +218,12 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     b4Img.onload = () => {
         boss4ImageRef.current = b4Img;
         boss4ImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
     b4Img.onerror = () => {
         console.error("Failed to load boss4 image. Using fallback.");
         boss4ImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
 
     const exImg = new Image();
@@ -214,12 +231,12 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     exImg.onload = () => {
         explosionImageRef.current = exImg;
         explosionImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
     exImg.onerror = () => {
         console.error("Failed to load explosion image. Using fallback.");
         explosionImageLoaded = true;
-        checkAllImagesLoaded();
+        checkAllAssetsLoaded();
     }
 
     canvas.width = window.innerWidth;
@@ -402,6 +419,11 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
         const rapidFireLevel = p.powerUps.rapidFire?.level || 0;
         fireCooldownRef.current = 0.25 - (rapidFireLevel * 0.05); // Fire rate
         
+        if (shootingSoundRef.current && !isMuted) {
+          shootingSoundRef.current.currentTime = 0;
+          shootingSoundRef.current.play().catch(e => console.log("Shooting sound play interrupted."));
+        }
+
         const multiShotLevel = p.powerUps.multiShot?.level || 1;
         
         if (multiShotLevel === 1) {
@@ -839,7 +861,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [gameState, isBossFight, score, currentLevel, startLevel, mode, currentDialogue, dialogueIndex, resetGame, showNotification, advanceLevel]);
+  }, [gameState, isBossFight, score, currentLevel, startLevel, mode, currentDialogue, dialogueIndex, resetGame, showNotification, advanceLevel, isMuted]);
 
   const getPowerUpTimer = () => {
       const p = playerRef.current;
@@ -960,5 +982,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-    
