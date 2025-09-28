@@ -3,7 +3,7 @@
     {
       "id": "player-ship",
       "description": "The player's spaceship.",
-      "imageUrl": "/player-ship.png",
+      "imageUrl": "/spaceship.png",
       "imageHint": "spaceship"
     }
   ]
