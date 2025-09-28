@@ -1,3 +1,42 @@
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Rocket, InfinityIcon, BookOpen } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+
 export default function Home() {
-  return <></>;
+  return (
+    <main className="flex min-h-screen w-full flex-col items-center justify-center p-4">
+      <div className="absolute inset-0 h-full w-full bg-background bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
+      <div className="z-10 flex flex-col items-center text-center">
+        <Rocket className="mb-6 h-20 w-20 text-primary" />
+        <h1 className="font-headline text-6xl font-bold tracking-tighter text-primary md:text-8xl">
+          Cosmic Drifter
+        </h1>
+        <p className="mt-4 max-w-xl text-lg text-muted-foreground">
+          Earth is lost to a mysterious light. Journey through the cosmos, battle alien hordes, and find the cure to save humanity.
+        </p>
+
+        <Card className="mt-12 w-full max-w-md">
+          <CardHeader>
+            <CardTitle>Choose Your Mission</CardTitle>
+            <CardDescription>Select a game mode to begin your journey.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <Link href="/game?mode=story" passHref>
+              <Button size="lg" className="w-full font-bold">
+                <BookOpen className="mr-2 h-5 w-5" />
+                Story Mode
+              </Button>
+            </Link>
+            <Link href="/game?mode=endless" passHref>
+              <Button size="lg" variant="secondary" className="w-full font-bold">
+                <InfinityIcon className="mr-2 h-5 w-5" />
+                Endless Mode
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    </main>
+  );
 }
