@@ -563,34 +563,37 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
                 <p className="font-headline text-4xl">{score}</p>
                 <p className="text-sm text-muted-foreground">{mode === 'story' ? `Level ${currentLevel}` : 'Endless'}</p>
               </div>
-              <div className="flex w-1/3 items-center justify-end gap-2">
-                {mode === 'story' && (
+              <div className="flex w-1/3 flex-col items-end gap-2">
+                <div className="flex items-center gap-2">
+                  {mode === 'story' && (
+                    <div className="text-right">
+                      <p className="font-headline text-2xl text-green-400">{curesCollected} / 4</p>
+                      <p className="text-sm text-muted-foreground">Cures</p>
+                    </div>
+                  )}
+                  <Button size="sm" variant="outline" className="pointer-events-auto" onClick={() => setGameState(g => g === 'playing' ? 'paused' : 'playing')}>
+                    {gameState === 'paused' ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                  </Button>
+                </div>
+                {notification && (
                   <div className="text-right">
-                    <p className="font-headline text-2xl text-green-400">{curesCollected} / 4</p>
-                    <p className="text-sm text-muted-foreground">Cures</p>
+                    <p
+                      className={cn(
+                        'font-headline text-sm animate-in fade-in slide-in-from-right-8',
+                        {
+                          'text-green-400': notification.type === 'powerup',
+                          'text-red-500': notification.type === 'boss',
+                        }
+                      )}
+                    >
+                      {notification.message}
+                    </p>
                   </div>
                 )}
-                <Button size="sm" variant="outline" className="pointer-events-auto" onClick={() => setGameState(g => g === 'playing' ? 'paused' : 'playing')}>
-                  {gameState === 'paused' ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-                </Button>
               </div>
             </div>
           </div>
-          {notification && (
-            <div className="pointer-events-none absolute top-20 right-4 z-50 text-right">
-              <p
-                className={cn(
-                  'font-headline text-sm animate-in fade-in slide-in-from-right-8',
-                  {
-                    'text-green-400': notification.type === 'powerup',
-                    'text-red-500': notification.type === 'boss',
-                  }
-                )}
-              >
-                {notification.message}
-              </p>
-            </div>
-          )}
+
           {playerRef.current?.powerUps.doubleShot?.active && (
             <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 text-white font-bold text-sm">
                 Double Shot! Time left: {Math.ceil(playerRef.current.powerUps.doubleShot.duration)}s
@@ -647,5 +650,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-    
