@@ -331,10 +331,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       }
       
       // Spawn power-ups
-      if (Math.random() < 0.002) {
+      if (Math.random() < 0.001) {
           powerUpsRef.current.push({ x: Math.random() * canvas.width, y: -20, radius: 12, speed: 100, dx: 0, dy: 1, type: 'multiShot' });
       }
-      if (Math.random() < 0.001) {
+      if (Math.random() < 0.0005) {
           powerUpsRef.current.push({ x: Math.random() * canvas.width, y: -20, radius: 12, speed: 100, dx: 0, dy: 1, type: 'rapidFire' });
       }
 
@@ -746,3 +746,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    
