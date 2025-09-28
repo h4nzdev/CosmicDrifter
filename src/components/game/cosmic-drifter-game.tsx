@@ -130,10 +130,9 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     let boss3ImageLoaded = false;
     let boss4ImageLoaded = false;
     let explosionImageLoaded = false;
-    let shootingSoundLoaded = false;
 
     const checkAllAssetsLoaded = () => {
-        if(playerImageLoaded && enemyImageLoaded && boss1ImageLoaded && boss2ImageLoaded && boss3ImageLoaded && boss4ImageLoaded && explosionImageLoaded && shootingSoundLoaded) {
+        if(playerImageLoaded && enemyImageLoaded && boss1ImageLoaded && boss2ImageLoaded && boss3ImageLoaded && boss4ImageLoaded && explosionImageLoaded) {
             resetGame();
         }
     }
@@ -141,13 +140,9 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     const shootingSound = new Audio('/shootingsound.mp3');
     shootingSound.oncanplaythrough = () => {
         shootingSoundRef.current = shootingSound;
-        shootingSoundLoaded = true;
-        checkAllAssetsLoaded();
     };
     shootingSound.onerror = () => {
         console.error("Failed to load shooting sound.");
-        shootingSoundLoaded = true;
-        checkAllAssetsLoaded();
     }
 
     const pImg = new Image();
@@ -981,4 +976,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
 
