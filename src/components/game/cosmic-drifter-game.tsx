@@ -306,7 +306,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       if ((shouldSpawnStoryEnemy || mode === 'endless') && Math.random() < 0.01 * spawnRate) {
           enemiesRef.current.push({
               x: Math.random() * canvas.width, y: -20, radius: 35, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
-              health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 2 + 1,
+              health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 2 + 0.5,
           });
           if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
       }
@@ -424,17 +424,17 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
           if (pu.type === 'multiShot') {
               const currentLevel = p.powerUps.multiShot?.level || 1;
               if (currentLevel < 3) {
-                p.powerUps.multiShot = { active: true, duration: 15, level: currentLevel + 1 };
+                p.powerUps.multiShot = { active: true, duration: 8, level: currentLevel + 1 };
                 showNotification("Weapon Upgrade!", 'powerup');
               } else {
                 // Already at max, so increase fire rate instead
                 const currentRapidFire = p.powerUps.rapidFire?.level || 0;
-                p.powerUps.rapidFire = { active: true, duration: 15, level: Math.min(currentRapidFire + 1, 4) };
+                p.powerUps.rapidFire = { active: true, duration: 8, level: Math.min(currentRapidFire + 1, 4) };
                 showNotification("Fire Rate Increased!", 'powerup');
               }
           } else if (pu.type === 'rapidFire') {
               const currentRapidFire = p.powerUps.rapidFire?.level || 0;
-              p.powerUps.rapidFire = { active: true, duration: 15, level: Math.min(currentRapidFire + 1, 4) };
+              p.powerUps.rapidFire = { active: true, duration: 8, level: Math.min(currentRapidFire + 1, 4) };
               showNotification("Fire Rate Increased!", 'powerup');
           } else if (pu.type === 'cure') {
             setCuresCollected(c => c + 1);
@@ -717,3 +717,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    
