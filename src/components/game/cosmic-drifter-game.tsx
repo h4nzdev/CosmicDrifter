@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useCallback } from 'react';
@@ -370,8 +371,25 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
           p.powerUps.rapidFire.active = false;
         }
       }
+      
+      // Reset velocity from keys, pointer move will override if active
+      p.dx = 0;
+      p.dy = 0;
 
-      // Player movement from pointer
+      // Keyboard movement
+      if (keysRef.current['ArrowUp'] || keysRef.current['w']) p.dy = -1;
+      if (keysRef.current['ArrowDown'] || keysRef.current['s']) p.dy = 1;
+      if (keysRef.current['ArrowLeft'] || keysRef.current['a']) p.dx = -1;
+      if (keysRef.current['ArrowRight'] || keysRef.current['d']) p.dx = 1;
+
+      // Normalize diagonal movement
+      if (p.dx !== 0 && p.dy !== 0) {
+        const length = Math.sqrt(p.dx * p.dx + p.dy * p.dy);
+        p.dx /= length;
+        p.dy /= length;
+      }
+      
+      // Player movement
       p.x += p.dx * p.speed * dt;
       p.y += p.dy * p.speed * dt;
       p.x = Math.max(p.radius, Math.min(canvas.width - p.radius, p.x));
@@ -787,24 +805,31 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     }
     
     const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key.toLowerCase() === 'p') {
-            setGameState(g => g === 'playing' ? 'paused' : 'playing');
-        }
+      keysRef.current[e.key] = true;
+      if (e.key.toLowerCase() === 'p') {
+          setGameState(g => g === 'playing' ? 'paused' : 'playing');
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      keysRef.current[e.key] = false;
     };
 
     if (gameState !== 'loading' && gameState !== 'menu') {
-      canvas.addEventListener('pointermove', handlePointerMove);
-      canvas.addEventListener('pointerup', handlePointerUp);
+      // canvas.addEventListener('pointermove', handlePointerMove);
+      // canvas.addEventListener('pointerup', handlePointerUp);
       window.addEventListener('keydown', handleKeyDown);
+      window.addEventListener('keyup', handleKeyUp);
       
       animationFrameId = requestAnimationFrame(gameLoop);
     }
 
     return () => {
       cancelAnimationFrame(animationFrameId);
-      canvas.removeEventListener('pointermove', handlePointerMove);
-      canvas.removeEventListener('pointerup', handlePointerUp);
+      // canvas.removeEventListener('pointermove', handlePointerMove);
+      // canvas.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
     };
   }, [gameState, isBossFight, score, currentLevel, startLevel, mode, currentDialogue, dialogueIndex, resetGame, showNotification, advanceLevel]);
 
@@ -927,3 +952,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    
