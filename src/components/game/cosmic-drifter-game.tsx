@@ -534,12 +534,6 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
               </Button>
             </div>
           </div>
-          {playerRef.current?.powerUps.doubleShot?.active && (
-            <div className="absolute top-16 left-1/2 -translate-x-1/2 text-center text-yellow-400">
-                <p className="font-bold">Double Shot!</p>
-                <p>Time left: {Math.ceil(playerRef.current.powerUps.doubleShot.duration)}s</p>
-            </div>
-          )}
         </div>
       )}
 
@@ -591,5 +585,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-    
