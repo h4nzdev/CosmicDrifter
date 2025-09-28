@@ -26,6 +26,9 @@ export interface Enemy extends GameObject {
   color: string;
   fireCooldown?: number;
   image?: HTMLImageElement;
+  shotsFired?: number;
+  isFiringLaser?: boolean;
+  laserDuration?: number;
 }
 
 export interface Bullet extends GameObject {

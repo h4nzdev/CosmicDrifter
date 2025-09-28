@@ -261,7 +261,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     const levelData = storyLevelsRef.current[currentLevel - 1];
     if (!levelData || levelData.bossSpawned) return;
 
-    const bossHealth = 20 * currentLevel;
+    const bossHealth = 20 * currentLevel * currentLevel;
     const getBossImage = () => {
         if (currentLevel === 1) return boss1ImageRef.current;
         if (currentLevel === 2) return boss2ImageRef.current;
@@ -273,7 +273,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       x: canvas.width / 2, y: 100, radius: 40, speed: 100,
       health: bossHealth, maxHealth: bossHealth, type: 'boss', color: '#D82E2E',
       dx: Math.random() < 0.5 ? 1 : -1, dy: 0, fireCooldown: 1,
-      image: getBossImage(),
+      image: getBossImage(), shotsFired: 0,
     };
 
     enemiesRef.current.push(newBoss);
@@ -281,6 +281,23 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     levelData.bossSpawned = true;
     showNotification("Boss Incoming!", 'boss');
   };
+
+  const spawnEnemies = (count: number, canvas: HTMLCanvasElement) => {
+      for(let i = 0; i < count; i++) {
+        let enemyHealth = 1;
+        if (currentLevel === 3) {
+            enemyHealth = 3;
+        } else if (currentLevel >= 4) {
+            enemyHealth = 4;
+        }
+
+        enemiesRef.current.push({
+            x: Math.random() * canvas.width, y: -20, radius: 35, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
+            health: enemyHealth, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 0.5 + 0.1,
+            image: enemyImageRef.current
+        });
+      }
+  }
   
   // AI Difficulty Adjustment (for endless mode)
   useEffect(() => {
@@ -400,19 +417,8 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       const shouldSpawnStoryEnemy = mode === 'story' && enemiesToSpawnRef.current > 0 && !isBossFight;
 
       if ((shouldSpawnStoryEnemy || mode === 'endless') && Math.random() < 0.01 * spawnRate) {
-          let enemyHealth = 1;
-          if (currentLevel === 3) {
-            enemyHealth = 3;
-          } else if (currentLevel >= 4) {
-            enemyHealth = 4;
-          }
-
-          enemiesRef.current.push({
-              x: Math.random() * canvas.width, y: -20, radius: 35, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
-              health: enemyHealth, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 0.5 + 0.1,
-              image: enemyImageRef.current
-          });
-          if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
+        spawnEnemies(1, canvas);
+        if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
       }
       
       // Update power-ups
@@ -430,27 +436,52 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
             if (e.x < e.radius || e.x > canvas.width - e.radius) {
                 e.dx *= -1;
             }
+
+            if(e.isFiringLaser && e.laserDuration) {
+              e.laserDuration -= dt;
+              if (e.laserDuration <= 0) {
+                e.isFiringLaser = false;
+              }
+            }
+
             if(e.fireCooldown){
               e.fireCooldown -= dt;
               if (e.fireCooldown <= 0) {
                   e.fireCooldown = 1.5 - (currentLevel * 0.1);
+                  e.shotsFired = (e.shotsFired || 0) + 1;
                   const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
                   const baseSpeed = 200;
 
-                  if (currentLevel === 1) {
-                    // Level 1: Fires 1 bullet
-                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
-                  } else if (currentLevel === 2) {
-                    // Level 2: Fires 2 bullets
-                    const spread = 0.15; // Radians
-                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
-                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
+                  // Special attack every 5 shots
+                  if (e.shotsFired % 5 === 0) {
+                    if(currentLevel === 1) { // Lvl 1: Big bullet
+                        bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 15, speed: baseSpeed * 0.8, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+                    } else if (currentLevel === 2) { // Lvl 2: 2 Big bullets
+                        const spread = 0.2;
+                        bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 15, speed: baseSpeed * 0.8, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
+                        bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 15, speed: baseSpeed * 0.8, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
+                    } else if (currentLevel === 3) { // Lvl 3: Laser
+                        e.isFiringLaser = true;
+                        e.laserDuration = 1.5; // seconds
+                    } else if (currentLevel === 4) { // Lvl 4: Laser + spawn enemies
+                        e.isFiringLaser = true;
+                        e.laserDuration = 1.5;
+                        spawnEnemies(5, canvas);
+                    }
                   } else {
-                    // Level 3 and 4: Fires 3 bullets
-                    const spread = 0.25; // Radians
-                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
-                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
-                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
+                    // Regular attack
+                    if (currentLevel === 1) {
+                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+                    } else if (currentLevel === 2) {
+                      const spread = 0.15; // Radians
+                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
+                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
+                    } else { // Level 3 and 4
+                      const spread = 0.25; // Radians
+                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
+                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
+                    }
                   }
               }
             }
@@ -492,9 +523,8 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
               if (e.type === 'boss') {
                   powerUpsRef.current.push({ x: e.x, y: e.y, radius: 15, speed: 100, dx: 0, dy: 1, type: 'cure' });
                   
-                  // Drop a power-up based on level
                   const powerUpType: PowerUp['type'] = currentLevel % 2 !== 0 ? 'multiShot' : 'rapidFire';
-                  const powerUpDropX = e.x + (currentLevel % 2 === 0 ? 30 : -30); // Drop them slightly apart
+                  const powerUpDropX = e.x + (currentLevel % 2 === 0 ? 30 : -30);
                   powerUpsRef.current.push({ x: powerUpDropX, y: e.y, radius: 12, speed: 100, dx: 0, dy: 1, type: powerUpType });
 
                   if (explosionImageRef.current) {
@@ -527,6 +557,20 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
                 if(p.health <= 0) setGameState('gameOver');
             }
          }
+         // Collision: player vs boss laser
+         if(e.type === 'boss' && e.isFiringLaser && !p.isInvincible) {
+            const laserWidth = 10;
+            const laserLength = canvas.height;
+            const laserX = e.x - laserWidth / 2;
+            const laserY = e.y;
+            
+            // AABB collision check
+            if (p.x > laserX && p.x < laserX + laserWidth && p.y > laserY) {
+                p.health -= 5;
+                if(p.health <= 0) setGameState('gameOver');
+            }
+         }
+
       });
       bulletsRef.current.forEach((b, bi) => {
         if (b.owner !== 'enemy' || p.isInvincible) return;
@@ -549,7 +593,6 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
                 p.powerUps.multiShot = { active: true, duration: 8, level: currentLevel + 1 };
                 showNotification("Weapon Upgrade!", 'powerup');
               } else {
-                // Already at max, so increase fire rate instead
                 const currentRapidFire = p.powerUps.rapidFire?.level || 0;
                 p.powerUps.rapidFire = { active: true, duration: 8, level: Math.min(currentRapidFire + 1, 4) };
                 showNotification("Fire Rate Increased!", 'powerup');
@@ -608,6 +651,13 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       
       // Draw enemies
       enemiesRef.current.forEach(e => {
+        // Draw boss laser
+        if (e.type === 'boss' && e.isFiringLaser) {
+            ctx.fillStyle = 'rgba(255, 0, 0, 0.5)';
+            const laserWidth = 10;
+            ctx.fillRect(e.x - laserWidth / 2, e.y, laserWidth, canvas.height);
+        }
+        
         if (e.image && e.image.complete && e.image.naturalHeight !== 0) {
           const width = e.radius * 2;
           const height = e.radius * 2;
