@@ -67,6 +67,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     setCurrentLevel(level);
     enemiesToSpawnRef.current = levelData.enemyCount;
     setIsBossFight(false);
+    levelData.bossSpawned = false;
 
     if (mode === 'story') {
       setCurrentDialogue(levelData.dialogue);
