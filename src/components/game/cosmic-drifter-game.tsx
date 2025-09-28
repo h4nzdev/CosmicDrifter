@@ -38,6 +38,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const [notification, setNotification] = useState<Notification | null>(null);
   const enemiesToSpawnRef = useRef(0);
   const storyLevelsRef = useRef<StoryLevel[]>(JSON.parse(JSON.stringify(storyLevels)));
+  const [, setFrame] = useState(0);
 
 
   // Refs for game objects to avoid re-renders in game loop
@@ -242,6 +243,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       if (gameState === 'playing') {
         gameTimeRef.current += deltaTime;
         update(deltaTime);
+        setFrame(frame => frame + 1);
       }
 
       draw(ctx);
@@ -292,7 +294,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       if ((shouldSpawnStoryEnemy || mode === 'endless') && Math.random() < 0.01 * spawnRate) {
           enemiesRef.current.push({
               x: Math.random() * canvas.width, y: -20, radius: 35, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
-              health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 2 + 1, // Start with random cooldown
+              health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 2 + 1,
           });
           if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
       }
@@ -592,7 +594,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
                   </Button>
                 </div>
                 {notification && (
-                  <div className="text-right">
+                  <div className="text-right pt-2">
                     <p
                       className={cn(
                         'font-headline text-sm animate-in fade-in slide-in-from-right-8',
