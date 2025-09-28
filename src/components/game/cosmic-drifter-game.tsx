@@ -52,6 +52,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const difficultySettingsRef = useRef({ enemySpawnRate: 1, enemyAttackPower: 1, enemySpeed: 1, powerUpFrequency: 0.1 });
   const fireCooldownRef = useRef(0);
   const playerImageRef = useRef<HTMLImageElement>();
+  const enemyImageRef = useRef<HTMLImageElement>();
   const notificationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const showNotification = useCallback((message: string, type: NotificationType) => {
@@ -92,7 +93,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     storyLevelsRef.current = JSON.parse(JSON.stringify(storyLevels));
 
     playerRef.current = {
-      x: canvas.width / 2, y: canvas.height - 80, radius: 40, speed: 250, health: 100, maxHealth: 100,
+      x: canvas.width / 2, y: canvas.height - 80, radius: 25, speed: 250, health: 100, maxHealth: 100,
       dx: 0, dy: 0, isInvincible: false, powerUps: {}, image: playerImageRef.current
     };
     enemiesRef.current = [];
@@ -108,16 +109,40 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    
+    let playerImageLoaded = false;
+    let enemyImageLoaded = false;
 
-    const img = new Image();
-    img.src = '/spaceship.png';
-    img.onload = () => {
-      playerImageRef.current = img;
-      setGameState('menu');
+    const checkAllImagesLoaded = () => {
+        if(playerImageLoaded && enemyImageLoaded) {
+            setGameState('menu');
+        }
     }
-    img.onerror = () => {
+
+    const pImg = new Image();
+    pImg.src = '/spaceship.png';
+    pImg.onload = () => {
+      playerImageRef.current = pImg;
+      playerImageLoaded = true;
+      checkAllImagesLoaded();
+    }
+    pImg.onerror = () => {
       console.error("Failed to load player ship image. Using fallback.");
-      setGameState('menu');
+      playerImageLoaded = true;
+      checkAllImagesLoaded();
+    }
+
+    const eImg = new Image();
+    eImg.src = '/enemy.png';
+    eImg.onload = () => {
+        enemyImageRef.current = eImg;
+        enemyImageLoaded = true;
+        checkAllImagesLoaded();
+    }
+    eImg.onerror = () => {
+        console.error("Failed to load enemy image. Using fallback.");
+        enemyImageLoaded = true;
+        checkAllImagesLoaded();
     }
 
     canvas.width = window.innerWidth;
@@ -431,7 +456,13 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
               ctx.strokeRect(barX, barY, barWidth, barHeight);
             }
         } else {
-            ctx.fillRect(e.x - e.radius, e.y - e.radius, e.radius * 2, e.radius * 2);
+            if (enemyImageRef.current && enemyImageRef.current.complete && enemyImageRef.current.naturalHeight !== 0) {
+              const width = e.radius * 2;
+              const height = e.radius * 2;
+              ctx.drawImage(enemyImageRef.current, e.x - e.radius, e.y - e.radius, width, height);
+            } else {
+              ctx.fillRect(e.x - e.radius, e.y - e.radius, e.radius * 2, e.radius * 2);
+            }
         }
       });
 
@@ -538,7 +569,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
             </div>
           </div>
           {notification && (
-            <div className="pointer-events-none absolute top-16 right-4 z-50 text-right">
+            <div className="pointer-events-none absolute top-20 right-4 z-50 text-right">
               <p
                 className={cn(
                   'font-headline text-sm animate-in fade-in slide-in-from-right-8',
@@ -553,7 +584,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
             </div>
           )}
           {playerRef.current?.powerUps.doubleShot?.active && (
-            <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 text-white font-bold">
+            <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 text-white font-bold text-sm">
                 Double Shot! Time left: {Math.ceil(playerRef.current.powerUps.doubleShot.duration)}s
             </div>
           )}
@@ -608,3 +639,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    
