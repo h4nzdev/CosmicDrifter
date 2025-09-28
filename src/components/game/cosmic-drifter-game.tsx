@@ -350,7 +350,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       const p = playerRef.current;
       if (p) {
         // Draw player
-        if (p.image && p.image.complete) {
+        if (p.image && p.image.complete && p.image.naturalHeight !== 0) {
           const width = p.radius * 2;
           const height = p.radius * 2;
           ctx.drawImage(p.image, p.x - p.radius, p.y - p.radius, width, height);
@@ -548,3 +548,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    
