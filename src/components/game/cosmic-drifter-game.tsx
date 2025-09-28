@@ -10,7 +10,7 @@ import { Play, Pause } from 'lucide-react';
 import GameOverDialog from './game-over-dialog';
 
 const storyLevels: StoryLevel[] = [
-  { level: 1, title: "The Anomaly", dialogue: ["Captain, we've detected a strange energy signature.", "A powerful looking ship is guarding it.", "Proceed with caution."], enemyCount: 10, scoreToAdvance: 250, boss: true, bossSpawned: false },
+  { level: 1, title: "The Anomaly", dialogue: ["Captain, we've detected a strange energy signature.", "A powerful looking ship is guarding it.", "Proceed with caution."], enemyCount: 10, scoreToAdvance: 80, boss: true, bossSpawned: false },
   { level: 2, title: "First Contact", dialogue: ["Another one!", "They don't seem friendly. Defend yourself!"], enemyCount: 20, scoreToAdvance: 250, boss: true, bossSpawned: false },
   { level: 3, title: "The Swarm", dialogue: ["They're coming in waves!", "Hold them off while we analyze their patterns. Another big one inbound!"], enemyCount: 30, scoreToAdvance: 500, boss: true, bossSpawned: false },
   { level: 4, title: "The Source", dialogue: ["A massive vessel is approaching!", "This must be the source. Take it down and secure the cure!"], enemyCount: 40, scoreToAdvance: 500, boss: true, bossSpawned: false },
@@ -54,7 +54,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     }
     notificationTimeoutRef.current = setTimeout(() => {
         setNotification(null);
-    }, 3000);
+    }, 1000);
   }, []);
 
   const startLevel = useCallback((level: number) => {
@@ -365,7 +365,9 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       if (mode === 'story' && !isBossFight && enemiesToSpawnRef.current <= 0 && enemiesRef.current.length === 0) {
         const levelData = storyLevelsRef.current[currentLevel - 1];
         if (levelData && levelData.boss && !levelData.bossSpawned) {
-            spawnBoss(canvas);
+            if (score >= levelData.scoreToAdvance) {
+              spawnBoss(canvas);
+            }
         }
       }
     };
@@ -589,3 +591,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    
