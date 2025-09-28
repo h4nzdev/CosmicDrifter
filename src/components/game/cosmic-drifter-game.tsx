@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useRef, useEffect, useState, useCallback } from 'react';
@@ -20,10 +18,10 @@ interface Notification {
 }
 
 const storyLevels: StoryLevel[] = [
-  { level: 1, title: "The Anomaly", dialogue: ["Captain, we've detected a strange energy signature.", "A powerful looking ship is guarding it.", "Proceed with caution."], enemyCount: 10, scoreToAdvance: 80, boss: true, bossSpawned: false },
-  { level: 2, title: "First Contact", dialogue: ["Another one!", "They don't seem friendly. Defend yourself!"], enemyCount: 20, scoreToAdvance: 250, boss: true, bossSpawned: false },
-  { level: 3, title: "The Swarm", dialogue: ["They're coming in waves!", "Hold them off while we analyze their patterns. Another big one inbound!"], enemyCount: 30, scoreToAdvance: 500, boss: true, bossSpawned: false },
-  { level: 4, title: "The Source", dialogue: ["A massive vessel is approaching!", "This must be the source. Take it down and secure the cure!"], enemyCount: 40, scoreToAdvance: 500, boss: true, bossSpawned: false },
+  { level: 1, title: "The Anomaly", dialogue: ["Captain, we've found a piece of the space station.", "Something is guarding it.", "Let's retrieve the first part of the cure."], enemyCount: 10, scoreToAdvance: 80, boss: true, bossSpawned: false },
+  { level: 2, title: "First Contact", dialogue: ["Another section of the station!", "They don't seem friendly. Defend yourself to get the next piece!"], enemyCount: 20, scoreToAdvance: 250, boss: true, bossSpawned: false },
+  { level: 3, title: "The Swarm", dialogue: ["They're coming in waves!", "Hold them off while we analyze their patterns. We need that third piece!"], enemyCount: 30, scoreToAdvance: 500, boss: true, bossSpawned: false },
+  { level: 4, title: "The Source", dialogue: ["A massive vessel is guarding the final section!", "This is it. Take it down and secure the final piece of the cure!"], enemyCount: 40, scoreToAdvance: 500, boss: true, bossSpawned: false },
   { level: 5, title: "Humanity's Hope", dialogue: ["You did it! You secured the final piece of the cure.", "Let's get it home..."], enemyCount: 0, scoreToAdvance: 99999, boss: false, bossSpawned: false },
 ];
 
@@ -805,14 +803,14 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     }
     
     const handleKeyDown = (e: KeyboardEvent) => {
-      keysRef.current[e.key] = true;
+      keysRef.current[e.key.toLowerCase()] = true;
       if (e.key.toLowerCase() === 'p') {
           setGameState(g => g === 'playing' ? 'paused' : 'playing');
       }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      keysRef.current[e.key] = false;
+      keysRef.current[e.key.toLowerCase()] = false;
     };
 
     if (gameState !== 'loading' && gameState !== 'menu') {
@@ -952,5 +950,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-    

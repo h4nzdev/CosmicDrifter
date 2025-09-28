@@ -13,7 +13,7 @@ export default function Home() {
           Cosmic Drifter
         </h1>
         <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-          Earth is lost to a mysterious light. Journey through the cosmos, battle alien hordes, and find the cure to save humanity.
+          A light suddenly came out of nowhere and all of humanity became a zombie and there is only one cure. The scientist discovered that the cure was on the International Space Station, but the thing is, it is lost in the Milky Way.
         </p>
 
         <Card className="mt-12 w-full max-w-md">
