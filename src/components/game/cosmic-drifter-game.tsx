@@ -375,9 +375,16 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       const shouldSpawnStoryEnemy = mode === 'story' && enemiesToSpawnRef.current > 0 && !isBossFight;
 
       if ((shouldSpawnStoryEnemy || mode === 'endless') && Math.random() < 0.01 * spawnRate) {
+          let enemyHealth = 1;
+          if (currentLevel === 3) {
+            enemyHealth = 3;
+          } else if (currentLevel >= 4) {
+            enemyHealth = 4;
+          }
+
           enemiesRef.current.push({
               x: Math.random() * canvas.width, y: -20, radius: 35, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
-              health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 0.5 + 0.1,
+              health: enemyHealth, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1, fireCooldown: Math.random() * 0.5 + 0.1,
               image: enemyImageRef.current
           });
           if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
@@ -797,3 +804,5 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
+    
