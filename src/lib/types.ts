@@ -51,4 +51,5 @@ export interface StoryLevel {
   enemyCount: number;
   scoreToAdvance: number;
   boss: boolean;
+  bossSpawned: boolean;
 }

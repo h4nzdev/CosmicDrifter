@@ -1,27 +1,24 @@
 "use client";
 
-import React, { useRef, useEffect, useState, useCallback, Suspense } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import type { Player, Enemy, Bullet, PowerUp, Star, StoryLevel } from '@/lib/types';
 import { getAdaptiveDifficulty } from '@/app/actions';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Gamepad2, Home, RotateCw, Pause, Play } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { Play, Pause } from 'lucide-react';
 import GameOverDialog from './game-over-dialog';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const storyLevels: StoryLevel[] = [
-  { level: 1, title: "The Anomaly", dialogue: ["Captain, we've detected a strange energy signature.", "A powerful looking ship is guarding it.", "Proceed with caution."], enemyCount: 10, scoreToAdvance: 250, boss: true },
-  { level: 2, title: "First Contact", dialogue: ["Another one!", "They don't seem friendly. Defend yourself!"], enemyCount: 20, scoreToAdvance: 250, boss: true },
-  { level: 3, title: "The Swarm", dialogue: ["They're coming in waves!", "Hold them off while we analyze their patterns. Another big one inbound!"], enemyCount: 30, scoreToAdvance: 500, boss: true },
-  { level: 4, title: "The Source", dialogue: ["A massive vessel is approaching!", "This must be the source. Take it down and secure the cure!"], enemyCount: 40, scoreToAdvance: 500, boss: true },
-  { level: 5, title: "Humanity's Hope", dialogue: ["You did it! You secured the final piece of the cure.", "Let's get it home..."], enemyCount: 0, scoreToAdvance: 99999, boss: false },
+  { level: 1, title: "The Anomaly", dialogue: ["Captain, we've detected a strange energy signature.", "A powerful looking ship is guarding it.", "Proceed with caution."], enemyCount: 10, scoreToAdvance: 250, boss: true, bossSpawned: false },
+  { level: 2, title: "First Contact", dialogue: ["Another one!", "They don't seem friendly. Defend yourself!"], enemyCount: 20, scoreToAdvance: 250, boss: true, bossSpawned: false },
+  { level: 3, title: "The Swarm", dialogue: ["They're coming in waves!", "Hold them off while we analyze their patterns. Another big one inbound!"], enemyCount: 30, scoreToAdvance: 500, boss: true, bossSpawned: false },
+  { level: 4, title: "The Source", dialogue: ["A massive vessel is approaching!", "This must be the source. Take it down and secure the cure!"], enemyCount: 40, scoreToAdvance: 500, boss: true, bossSpawned: false },
+  { level: 5, title: "Humanity's Hope", dialogue: ["You did it! You secured the final piece of the cure.", "Let's get it home..."], enemyCount: 0, scoreToAdvance: 99999, boss: false, bossSpawned: false },
 ];
 
 const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { toast } = useToast();
 
   // Game state
   const [gameState, setGameState] = useState<'loading' | 'menu' | 'playing' | 'paused' | 'gameOver' | 'levelTransition' | 'storyEnd'>('loading');
@@ -31,7 +28,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const [currentDialogue, setCurrentDialogue] = useState<string[]>([]);
   const [dialogueIndex, setDialogueIndex] = useState(0);
   const [isBossFight, setIsBossFight] = useState(false);
+  const [notification, setNotification] = useState<string | null>(null);
   const enemiesToSpawnRef = useRef(0);
+  const storyLevelsRef = useRef<StoryLevel[]>(JSON.parse(JSON.stringify(storyLevels)));
+
 
   // Refs for game objects to avoid re-renders in game loop
   const playerRef = useRef<Player>();
@@ -45,12 +45,23 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const difficultySettingsRef = useRef({ enemySpawnRate: 1, enemyAttackPower: 1, enemySpeed: 1, powerUpFrequency: 0.1 });
   const fireCooldownRef = useRef(0);
   const playerImageRef = useRef<HTMLImageElement>();
+  const notificationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const showNotification = useCallback((message: string) => {
+    setNotification(message);
+    if (notificationTimeoutRef.current) {
+        clearTimeout(notificationTimeoutRef.current);
+    }
+    notificationTimeoutRef.current = setTimeout(() => {
+        setNotification(null);
+    }, 3000);
+  }, []);
 
   const startLevel = useCallback((level: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const levelData = storyLevels[level - 1];
+    const levelData = storyLevelsRef.current[level - 1];
     if (!levelData) return;
     
     setCurrentLevel(level);
@@ -69,9 +80,11 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const resetGame = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    
+    storyLevelsRef.current = JSON.parse(JSON.stringify(storyLevels));
 
     playerRef.current = {
-      x: canvas.width / 2, y: canvas.height - 60, radius: 30, speed: 250, health: 100, maxHealth: 100,
+      x: canvas.width / 2, y: canvas.height - 80, radius: 40, speed: 250, health: 100, maxHealth: 100,
       dx: 0, dy: 0, isInvincible: false, powerUps: {}, image: playerImageRef.current
     };
     enemiesRef.current = [];
@@ -88,21 +101,15 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const placeholder = PlaceHolderImages.find(p => p.id === 'player-ship');
-    if (placeholder) {
-      const img = new Image();
-      img.src = placeholder.imageUrl;
-      img.onload = () => {
-        playerImageRef.current = img;
-        setGameState('menu');
-      }
-      img.onerror = () => {
-        // If image fails to load, proceed without it
-        console.error("Failed to load player ship image.");
-        setGameState('menu');
-      }
-    } else {
-        setGameState('menu');
+    const img = new Image();
+    img.src = '/spaceship.png';
+    img.onload = () => {
+      playerImageRef.current = img;
+      setGameState('menu');
+    }
+    img.onerror = () => {
+      console.error("Failed to load player ship image. Using fallback.");
+      setGameState('menu');
     }
 
     canvas.width = window.innerWidth;
@@ -130,8 +137,8 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 
   const advanceLevel = () => {
     if (mode === 'story') {
-      const nextLevelIndex = storyLevels.findIndex(l => l.level === currentLevel + 1);
-      if (nextLevelIndex !== -1 && storyLevels[nextLevelIndex]) {
+      const nextLevelIndex = storyLevelsRef.current.findIndex(l => l.level === currentLevel + 1);
+      if (nextLevelIndex !== -1 && storyLevelsRef.current[nextLevelIndex]) {
         startLevel(currentLevel + 1);
       } else {
         setGameState('storyEnd');
@@ -141,6 +148,9 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 
   const spawnBoss = (canvas: HTMLCanvasElement) => {
     if (!canvas) return;
+    const levelData = storyLevelsRef.current[currentLevel - 1];
+    if (!levelData || levelData.bossSpawned) return;
+
     const bossHealth = 20 + (currentLevel * 10);
     enemiesRef.current.push({
       x: canvas.width / 2, y: 100, radius: 40, speed: 100,
@@ -148,7 +158,8 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       dx: Math.random() < 0.5 ? 1 : -1, dy: 0, fireCooldown: 1
     });
     setIsBossFight(true);
-    toast({ title: "Boss Incoming!", description: "A powerful enemy appears!" });
+    levelData.bossSpawned = true;
+    showNotification("Boss Incoming!");
   };
   
   // AI Difficulty Adjustment (for endless mode)
@@ -338,10 +349,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
           powerUpsRef.current.splice(i, 1);
           if (pu.type === 'doubleShot') {
             p.powerUps.doubleShot = { active: true, duration: 8 };
-            toast({ title: "Power-up!", description: "Double Shot active for 8 seconds!" });
+            showNotification("Double Shot Activated!");
           } else if (pu.type === 'cure') {
             setCuresCollected(c => c + 1);
-            toast({ title: "Cure collected!", description: `You've found a piece of the cure.` });
+            showNotification("Cure Collected!");
             if (mode === 'story') {
               advanceLevel();
             }
@@ -351,8 +362,8 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       
       // Story mode level completion & Boss spawn
       if (mode === 'story' && !isBossFight && enemiesToSpawnRef.current <= 0 && enemiesRef.current.length === 0) {
-        const levelData = storyLevels[currentLevel - 1];
-        if (levelData && levelData.boss) {
+        const levelData = storyLevelsRef.current[currentLevel - 1];
+        if (levelData && levelData.boss && !levelData.bossSpawned) {
             spawnBoss(canvas);
         }
       }
@@ -481,13 +492,22 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       canvas.removeEventListener('pointermove', handlePointerMove);
       canvas.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('keydown', handleKeyDown);
+      if (notificationTimeoutRef.current) {
+        clearTimeout(notificationTimeoutRef.current);
+      }
     };
-  }, [gameState, toast, isBossFight, score, currentLevel, startLevel, mode, currentDialogue, dialogueIndex, resetGame]);
+  }, [gameState, isBossFight, score, currentLevel, startLevel, mode, currentDialogue, dialogueIndex, resetGame, showNotification, advanceLevel]);
 
   return (
     <div className="relative h-full w-full">
       <canvas ref={canvasRef} className="h-full w-full" />
       
+      {notification && (
+          <div className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50">
+              <p className="text-white text-3xl font-headline animate-in fade-in zoom-in-95">{notification}</p>
+          </div>
+      )}
+
       {['playing', 'paused'].includes(gameState) && (
         <div className="pointer-events-none absolute top-0 left-0 w-full p-4 text-white">
           <div className="mx-auto flex max-w-4xl items-center justify-between">
@@ -568,5 +588,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-    
