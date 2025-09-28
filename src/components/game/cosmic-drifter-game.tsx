@@ -66,6 +66,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const boss4ImageRef = useRef<HTMLImageElement>();
   const explosionImageRef = useRef<HTMLImageElement>();
   const shootingSoundRef = useRef<HTMLAudioElement>();
+  const explosionSoundRef = useRef<HTMLAudioElement>();
   const isPointerDownRef = useRef(false);
 
   const showNotification = useCallback((message: string, type: NotificationType) => {
@@ -143,6 +144,14 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     };
     shootingSound.onerror = () => {
         console.error("Failed to load shooting sound.");
+    }
+    
+    const explosionSound = new Audio('/explosion.mp3');
+    explosionSound.oncanplaythrough = () => {
+        explosionSoundRef.current = explosionSound;
+    };
+    explosionSound.onerror = () => {
+        console.error("Failed to load explosion sound.");
     }
 
     const pImg = new Image();
@@ -577,6 +586,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
               setScore(s => s + enemyScore);
               
               if (e.type === 'boss') {
+                  if (explosionSoundRef.current && !isMuted) {
+                    explosionSoundRef.current.currentTime = 0;
+                    explosionSoundRef.current.play().catch(e => console.log("Explosion sound play interrupted."));
+                  }
                   powerUpsRef.current.push({ x: e.x, y: e.y, radius: 15, speed: 100, dx: 0, dy: 1, type: 'cure' });
                   
                   const powerUpType: PowerUp['type'] = currentLevel % 2 !== 0 ? 'multiShot' : 'rapidFire';
@@ -603,6 +616,14 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
         });
       });
       
+      const handlePlayerDeath = () => {
+        if (explosionSoundRef.current && !isMuted) {
+          explosionSoundRef.current.currentTime = 0;
+          explosionSoundRef.current.play().catch(e => console.log("Explosion sound play interrupted."));
+        }
+        setGameState('gameOver');
+      }
+
       // Collision detection: Player vs Enemy & Enemy Bullets
       enemiesRef.current.forEach((e, ei) => {
          if (!p.isInvincible) {
@@ -610,7 +631,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
             if (dist < p.radius + e.radius) {
                 if (e.type !== 'boss') enemiesRef.current.splice(ei, 1);
                 p.health -= 25;
-                if(p.health <= 0) setGameState('gameOver');
+                if(p.health <= 0) handlePlayerDeath();
             }
          }
          // Collision: player vs boss laser
@@ -622,7 +643,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
             // AABB collision check
             if (p.x > laserX && p.x < laserX + laserWidth && p.y > laserY) {
                 p.health -= 5;
-                if(p.health <= 0) setGameState('gameOver');
+                if(p.health <= 0) handlePlayerDeath();
             }
          }
 
@@ -633,7 +654,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
         if (dist < p.radius + b.radius) {
           bulletsRef.current.splice(bi, 1);
           p.health -= 15;
-          if (p.health <= 0) setGameState('gameOver');
+          if (p.health <= 0) handlePlayerDeath();
         }
       });
       
@@ -976,5 +997,6 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
+
 
 
