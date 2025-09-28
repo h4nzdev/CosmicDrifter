@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { Gamepad2, Home, RotateCw, Pause, Play } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import GameOverDialog from './game-over-dialog';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const storyLevels: StoryLevel[] = [
   { level: 1, title: "The Anomaly", dialogue: ["Captain, we've detected a strange energy signature.", "A powerful looking ship is guarding it.", "Proceed with caution."], enemyCount: 10, scoreToAdvance: 250, boss: true },
@@ -43,6 +44,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const lastFrameTimeRef = useRef(0);
   const difficultySettingsRef = useRef({ enemySpawnRate: 1, enemyAttackPower: 1, enemySpeed: 1, powerUpFrequency: 0.1 });
   const fireCooldownRef = useRef(0);
+  const playerImageRef = useRef<HTMLImageElement>();
 
   const startLevel = useCallback((level: number) => {
     const canvas = canvasRef.current;
@@ -70,21 +72,28 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 
     playerRef.current = {
       x: canvas.width / 2, y: canvas.height - 60, radius: 20, speed: 250, health: 100, maxHealth: 100,
-      dx: 0, dy: 0, isInvincible: false, powerUps: {}
+      dx: 0, dy: 0, isInvincible: false, powerUps: {}, image: playerImageRef.current
     };
     enemiesRef.current = [];
     bulletsRef.current = [];
     powerUpsRef.current = [];
     setScore(0);
-    setCuresCollected(0);
+    if(mode === 'story') setCuresCollected(0);
     gameTimeRef.current = 0;
     setIsBossFight(false);
     startLevel(1);
-  }, [startLevel]);
+  }, [startLevel, mode]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    
+    const playerImage = new Image();
+    const placeholder = PlaceHolderImages.find(p => p.id === 'player-ship');
+    if (placeholder) {
+      playerImage.src = placeholder.imageUrl;
+    }
+    playerImageRef.current = playerImage;
 
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -341,13 +350,19 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       const p = playerRef.current;
       if (p) {
         // Draw player
-        ctx.fillStyle = p.powerUps.doubleShot?.active ? '#FFD700' : '#A050BE';
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y - p.radius);
-        ctx.lineTo(p.x - p.radius * 0.8, p.y + p.radius * 0.8);
-        ctx.lineTo(p.x + p.radius * 0.8, p.y + p.radius * 0.8);
-        ctx.closePath();
-        ctx.fill();
+        if (p.image && p.image.complete) {
+          const width = p.radius * 2;
+          const height = p.radius * 2;
+          ctx.drawImage(p.image, p.x - p.radius, p.y - p.radius, width, height);
+        } else {
+          ctx.fillStyle = p.powerUps.doubleShot?.active ? '#FFD700' : '#A050BE';
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y - p.radius);
+          ctx.lineTo(p.x - p.radius * 0.8, p.y + p.radius * 0.8);
+          ctx.lineTo(p.x + p.radius * 0.8, p.y + p.radius * 0.8);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
       
       // Draw bullets

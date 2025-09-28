@@ -16,6 +16,7 @@ export interface Player extends GameObject {
     rapidFire?: { active: boolean; duration: number; originalFireRate: number };
     doubleShot?: { active: boolean; duration: number };
   };
+  image?: HTMLImageElement;
 }
 
 export interface Enemy extends GameObject {
