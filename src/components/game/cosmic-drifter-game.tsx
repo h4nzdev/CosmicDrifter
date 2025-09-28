@@ -28,6 +28,8 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const [currentLevel, setCurrentLevel] = useState(1);
   const [currentDialogue, setCurrentDialogue] = useState<string[]>([]);
   const [dialogueIndex, setDialogueIndex] = useState(0);
+  const [isBossFight, setIsBossFight] = useState(false);
+  const nextBossScoreRef = useRef(1000);
 
   // Refs for game objects to avoid re-renders in game loop
   const playerRef = useRef<Player>();
@@ -39,6 +41,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const gameTimeRef = useRef(0);
   const lastFrameTimeRef = useRef(0);
   const difficultySettingsRef = useRef({ enemySpawnRate: 1, enemyAttackPower: 1, enemySpeed: 1, powerUpFrequency: 0.1 });
+  const fireCooldownRef = useRef(0);
 
   const resetGame = useCallback(() => {
     const canvas = canvasRef.current;
@@ -54,6 +57,8 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     setScore(0);
     gameTimeRef.current = 0;
     setCurrentLevel(1);
+    setIsBossFight(false);
+    nextBossScoreRef.current = 1000;
     
     if (mode === 'story') {
       const levelData = storyLevels[0];
@@ -91,7 +96,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   };
 
   const advanceLevel = () => {
-    if (mode === 'story') {
+    if (mode === 'story' && !isBossFight) {
       const nextLevelIndex = storyLevels.findIndex(l => l.level === currentLevel + 1);
       if (nextLevelIndex !== -1) {
         setCurrentLevel(prev => prev + 1);
@@ -105,6 +110,16 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     }
   };
 
+  const spawnBoss = (canvas: HTMLCanvasElement) => {
+    enemiesRef.current.push({
+      x: canvas.width / 2, y: 100, radius: 40, speed: 100,
+      health: 20 + (currentLevel * 5), type: 'boss', color: '#D82E2E',
+      dx: Math.random() < 0.5 ? 1 : -1, dy: 0, fireCooldown: 1
+    });
+    setIsBossFight(true);
+    toast({ title: "Boss Incoming!", description: "A powerful enemy appears!" });
+  };
+  
   // AI Difficulty Adjustment
   useEffect(() => {
     const interval = setInterval(async () => {
@@ -161,6 +176,14 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       const p = playerRef.current;
       if (!p) return;
 
+      // Update power-ups timers
+      if (p.powerUps.doubleShot?.active) {
+        p.powerUps.doubleShot.duration -= dt;
+        if (p.powerUps.doubleShot.duration <= 0) {
+          p.powerUps.doubleShot.active = false;
+        }
+      }
+
       // Player movement from pointer
       p.x += p.dx * p.speed * dt;
       p.y += p.dy * p.speed * dt;
@@ -168,58 +191,130 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       p.y = Math.max(p.radius, Math.min(canvas.height - p.radius, p.y));
 
       // Auto-fire
-      if (Math.random() < 0.15) { // Simple fire rate
-        bulletsRef.current.push({ x: p.x, y: p.y - p.radius, radius: 5, speed: 500, dx: 0, dy: -1 });
+      fireCooldownRef.current -= dt;
+      if (fireCooldownRef.current <= 0) {
+        fireCooldownRef.current = 0.25; // Fire rate
+        if (p.powerUps.doubleShot?.active) {
+          bulletsRef.current.push({ owner: 'player', x: p.x - 10, y: p.y - p.radius, radius: 5, speed: 500, dx: 0, dy: -1 });
+          bulletsRef.current.push({ owner: 'player', x: p.x + 10, y: p.y - p.radius, radius: 5, speed: 500, dx: 0, dy: -1 });
+        } else {
+          bulletsRef.current.push({ owner: 'player', x: p.x, y: p.y - p.radius, radius: 5, speed: 500, dx: 0, dy: -1 });
+        }
       }
 
       // Update bullets
       bulletsRef.current.forEach((b, i) => {
         b.y += b.dy * b.speed * dt;
-        if (b.y < 0) bulletsRef.current.splice(i, 1);
+        b.x += b.dx * b.speed * dt;
+        if (b.y < 0 || b.y > canvas.height) bulletsRef.current.splice(i, 1);
       });
       
-      // Spawn enemies
-      const spawnRate = mode === 'endless' ? difficultySettingsRef.current.enemySpawnRate : 2;
-      if (Math.random() < 0.01 * spawnRate) {
-        enemiesRef.current.push({
-          x: Math.random() * canvas.width, y: -20, radius: 15, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
-          health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1
-        });
+      // Spawn enemies (if not a boss fight)
+      if (!isBossFight) {
+        const spawnRate = mode === 'endless' ? difficultySettingsRef.current.enemySpawnRate : 2;
+        if (Math.random() < 0.01 * spawnRate) {
+          enemiesRef.current.push({
+            x: Math.random() * canvas.width, y: -20, radius: 15, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
+            health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1
+          });
+        }
       }
+      
+      // Spawn power-ups
+      if (Math.random() < 0.002) {
+          powerUpsRef.current.push({ x: Math.random() * canvas.width, y: -20, radius: 12, speed: 100, dx: 0, dy: 1, type: 'doubleShot' });
+      }
+
+      // Update power-ups
+      powerUpsRef.current.forEach((pu, i) => {
+        pu.y += pu.speed * dt;
+        if (pu.y > canvas.height + pu.radius) {
+          powerUpsRef.current.splice(i, 1);
+        }
+      });
 
       // Update enemies
       enemiesRef.current.forEach((e, i) => {
-        e.y += e.dy * e.speed * dt;
+        if (e.type === 'boss') {
+            e.x += e.dx * e.speed * dt;
+            if (e.x < e.radius || e.x > canvas.width - e.radius) {
+                e.dx *= -1;
+            }
+            if(e.fireCooldown){
+              e.fireCooldown -= dt;
+              if (e.fireCooldown <= 0) {
+                  e.fireCooldown = 1.5 - (currentLevel * 0.1);
+                  const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
+                  bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: 200, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+              }
+            }
+        } else {
+            e.y += e.dy * e.speed * dt;
+        }
         if (e.y > canvas.height + e.radius) enemiesRef.current.splice(i, 1);
       });
 
-      // Collision detection
+      // Collision detection: Player Bullets vs Enemies
       bulletsRef.current.forEach((b, bi) => {
+        if (b.owner !== 'player') return;
         enemiesRef.current.forEach((e, ei) => {
           const dist = Math.hypot(b.x - e.x, b.y - e.y);
           if (dist < b.radius + e.radius) {
             bulletsRef.current.splice(bi, 1);
-            enemiesRef.current.splice(ei, 1);
-            setScore(s => s + 10);
+            e.health -= 1;
+            if (e.health <= 0) {
+              enemiesRef.current.splice(ei, 1);
+              setScore(s => s + (e.type === 'boss' ? 100 : 10));
+              if (e.type === 'boss') {
+                setIsBossFight(false);
+                nextBossScoreRef.current += 1000;
+              }
+            }
           }
         });
       });
-
+      
+      // Collision detection: Player vs Enemy & Enemy Bullets
       enemiesRef.current.forEach((e, ei) => {
          if (!p.isInvincible) {
             const dist = Math.hypot(p.x - e.x, p.y - e.y);
             if (dist < p.radius + e.radius) {
-                enemiesRef.current.splice(ei, 1);
+                if (e.type !== 'boss') enemiesRef.current.splice(ei, 1);
                 p.health -= 25;
                 if(p.health <= 0) setGameState('gameOver');
             }
          }
       });
+      bulletsRef.current.forEach((b, bi) => {
+        if (b.owner !== 'enemy' || p.isInvincible) return;
+        const dist = Math.hypot(p.x - b.x, p.y - b.y);
+        if (dist < p.radius + b.radius) {
+          bulletsRef.current.splice(bi, 1);
+          p.health -= 15;
+          if (p.health <= 0) setGameState('gameOver');
+        }
+      });
       
-      // Story mode level completion
-      if (mode === 'story' && enemiesRef.current.length === 0 && score/10 >= storyLevels[currentLevel-1].enemyCount) {
-         if(!storyLevels[currentLevel-1].boss){
-            advanceLevel();
+      // Collision detection: Player vs Power-ups
+      powerUpsRef.current.forEach((pu, i) => {
+        const dist = Math.hypot(p.x - pu.x, p.y - pu.y);
+        if (dist < p.radius + pu.radius) {
+          powerUpsRef.current.splice(i, 1);
+          if (pu.type === 'doubleShot') {
+            p.powerUps.doubleShot = { active: true, duration: 8 };
+            toast({ title: "Power-up!", description: "Double Shot active for 8 seconds!" });
+          }
+        }
+      });
+      
+      // Story mode level completion & Boss spawn
+      if (mode === 'story' && !isBossFight) {
+         if (score >= nextBossScoreRef.current) {
+           spawnBoss(canvas);
+         } else if (enemiesRef.current.length === 0 && score / 10 >= storyLevels[currentLevel - 1].enemyCount) {
+             if (!storyLevels[currentLevel - 1].boss) {
+                 advanceLevel();
+             }
          }
       }
     };
@@ -228,7 +323,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       const p = playerRef.current;
       if (p) {
         // Draw player
-        ctx.fillStyle = '#A050BE';
+        ctx.fillStyle = p.powerUps.doubleShot?.active ? '#FFD700' : '#A050BE';
         ctx.beginPath();
         ctx.moveTo(p.x, p.y - p.radius);
         ctx.lineTo(p.x - p.radius * 0.8, p.y + p.radius * 0.8);
@@ -239,7 +334,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       
       // Draw bullets
       bulletsRef.current.forEach(b => {
-        ctx.fillStyle = '#50B0BE';
+        ctx.fillStyle = b.owner === 'player' ? '#50B0BE' : '#FFA500';
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
         ctx.fill();
@@ -248,7 +343,25 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       // Draw enemies
       enemiesRef.current.forEach(e => {
         ctx.fillStyle = e.color;
-        ctx.fillRect(e.x - e.radius, e.y - e.radius, e.radius * 2, e.radius * 2);
+        if (e.type === 'boss') {
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.fillRect(e.x - e.radius, e.y - e.radius, e.radius * 2, e.radius * 2);
+        }
+      });
+
+      // Draw power-ups
+      powerUpsRef.current.forEach(pu => {
+          ctx.fillStyle = '#FFD700';
+          ctx.save();
+          ctx.translate(pu.x, pu.y);
+          ctx.rotate(gameTimeRef.current * 2);
+          ctx.fillRect(-pu.radius, -pu.radius, pu.radius * 2, pu.radius * 2);
+          ctx.restore();
+          ctx.fillStyle = 'black';
+          ctx.fillText('D', pu.x-4, pu.y+4)
       });
     };
 
@@ -295,7 +408,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       canvas.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [gameState, advanceLevel]);
+  }, [gameState, advanceLevel, toast, isBossFight, score, currentLevel]);
 
   return (
     <div className="relative h-full w-full">
@@ -318,6 +431,12 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
               </Button>
             </div>
           </div>
+          {playerRef.current?.powerUps.doubleShot?.active && (
+            <div className="absolute top-16 left-1/2 -translate-x-1/2 text-center text-yellow-400">
+                <p className="font-bold">Double Shot!</p>
+                <p>Time left: {Math.ceil(playerRef.current.powerUps.doubleShot.duration)}s</p>
+            </div>
+          )}
         </div>
       )}
 

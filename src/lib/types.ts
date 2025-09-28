@@ -14,6 +14,7 @@ export interface Player extends GameObject {
   powerUps: {
     shield?: { active: boolean; duration: number };
     rapidFire?: { active: boolean; duration: number; originalFireRate: number };
+    doubleShot?: { active: boolean; duration: number };
   };
 }
 
@@ -21,11 +22,14 @@ export interface Enemy extends GameObject {
   health: number;
   type: 'standard' | 'fast' | 'heavy' | 'boss';
   color: string;
+  fireCooldown?: number;
 }
 
-export interface Bullet extends GameObject {}
+export interface Bullet extends GameObject {
+  owner?: 'player' | 'enemy';
+}
 
-export type PowerUpType = 'shield' | 'rapidFire' | 'health';
+export type PowerUpType = 'shield' | 'rapidFire' | 'health' | 'doubleShot';
 
 export interface PowerUp extends GameObject {
   type: PowerUpType;
