@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 export default function Home() {
   const [isMuted, setIsMuted] = useState(true);
+  const [hasInteracted, setHasInteracted] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
@@ -16,30 +17,45 @@ export default function Home() {
     if (mutedPreference) {
       setIsMuted(JSON.parse(mutedPreference));
     } else {
-      setIsMuted(true);
+      setIsMuted(true); // Default to muted
     }
   }, []);
 
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.muted = isMuted;
-      if (!isMuted) {
+      if (hasInteracted && !isMuted) {
         audioRef.current.play().catch(error => {
-          console.log("Audio autoplay was prevented.", error);
+          console.log("Audio play was prevented.", error);
         });
       } else {
         audioRef.current.pause();
       }
-      localStorage.setItem('cosmic-drifter-muted', JSON.stringify(isMuted));
     }
+  }, [isMuted, hasInteracted]);
+
+  useEffect(() => {
+    localStorage.setItem('cosmic-drifter-muted', JSON.stringify(isMuted));
   }, [isMuted]);
   
   const toggleMute = () => {
+    if (!hasInteracted) {
+      setHasInteracted(true);
+    }
     setIsMuted(prev => !prev);
   }
 
+  const handleFirstInteraction = () => {
+    if (!hasInteracted) {
+      setHasInteracted(true);
+    }
+  }
+
   return (
-    <main className="flex min-h-screen w-full flex-col items-center justify-center p-4">
+    <main 
+      className="flex min-h-screen w-full flex-col items-center justify-center p-4"
+      onClick={handleFirstInteraction}
+    >
       <audio ref={audioRef} src="/backgroundmusic.mp3" loop />
       <div className="absolute top-4 right-4 z-20">
           <Button onClick={toggleMute} variant="outline" size="icon">
