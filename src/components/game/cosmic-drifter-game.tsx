@@ -183,7 +183,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     const levelData = storyLevelsRef.current[currentLevel - 1];
     if (!levelData || levelData.bossSpawned) return;
 
-    const bossHealth = 20 + (currentLevel * 10);
+    const bossHealth = 20 + (currentLevel * 20);
     enemiesRef.current.push({
       x: canvas.width / 2, y: 100, radius: 40, speed: 100,
       health: bossHealth, maxHealth: bossHealth, type: 'boss', color: '#D82E2E',
@@ -365,7 +365,16 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
                 if (e.fireCooldown <= 0) {
                     e.fireCooldown = 3; // Reset cooldown
                     const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
-                    bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 5, speed: 150, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+
+                    if (currentLevel >= 4) {
+                      // Level 4+: Fires 2 bullets
+                      const spread = 0.2; // Radians
+                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 5, speed: 150, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
+                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 5, speed: 150, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
+                    } else {
+                      // Levels 2 & 3: Fires 1 bullet
+                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 5, speed: 150, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+                    }
                 }
             }
         }
@@ -717,5 +726,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-    
