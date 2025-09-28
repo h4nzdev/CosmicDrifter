@@ -512,22 +512,6 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     <div className="relative h-full w-full">
       <canvas ref={canvasRef} className="h-full w-full" />
       
-      {notification && (
-        <div className="pointer-events-none absolute top-4 right-4 z-50 animate-in fade-in slide-in-from-right-8">
-          <p
-            className={cn(
-              'font-headline text-lg',
-              {
-                'text-green-400': notification.type === 'powerup',
-                'text-red-500': notification.type === 'boss',
-              }
-            )}
-          >
-            {notification.message}
-          </p>
-        </div>
-      )}
-
       {['playing', 'paused'].includes(gameState) && (
         <>
           <div className="pointer-events-none absolute top-0 left-0 w-full p-4 text-white">
@@ -553,6 +537,21 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
               </div>
             </div>
           </div>
+          {notification && (
+            <div className="pointer-events-none absolute top-16 right-4 z-50 text-right">
+              <p
+                className={cn(
+                  'font-headline text-sm animate-in fade-in slide-in-from-right-8',
+                  {
+                    'text-green-400': notification.type === 'powerup',
+                    'text-red-500': notification.type === 'boss',
+                  }
+                )}
+              >
+                {notification.message}
+              </p>
+            </div>
+          )}
           {playerRef.current?.powerUps.doubleShot?.active && (
             <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 text-white font-bold">
                 Double Shot! Time left: {Math.ceil(playerRef.current.powerUps.doubleShot.duration)}s
