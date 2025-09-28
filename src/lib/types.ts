@@ -29,7 +29,7 @@ export interface Bullet extends GameObject {
   owner?: 'player' | 'enemy';
 }
 
-export type PowerUpType = 'shield' | 'rapidFire' | 'health' | 'doubleShot';
+export type PowerUpType = 'shield' | 'rapidFire' | 'health' | 'doubleShot' | 'cure';
 
 export interface PowerUp extends GameObject {
   type: PowerUpType;
@@ -47,5 +47,6 @@ export interface StoryLevel {
   title: string;
   dialogue: string[];
   enemyCount: number;
-  boss?: boolean;
+  scoreToAdvance: number;
+  boss: boolean;
 }

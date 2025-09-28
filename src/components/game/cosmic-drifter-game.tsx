@@ -11,11 +11,11 @@ import { useToast } from '@/hooks/use-toast';
 import GameOverDialog from './game-over-dialog';
 
 const storyLevels: StoryLevel[] = [
-  { level: 1, title: "The Anomaly", dialogue: ["Captain, we've detected a strange energy signature.", "It seems to be the source of the light that hit Earth.", "Proceed with caution."], enemyCount: 10 },
-  { level: 2, title: "First Contact", dialogue: ["Hostile lifeforms detected!", "They don't seem friendly. Defend yourself!"], enemyCount: 20 },
-  { level: 3, title: "The Swarm", dialogue: ["They're coming in waves!", "Hold them off while we analyze their patterns."], enemyCount: 30 },
-  { level: 4, title: "Guardian", dialogue: ["A larger vessel is approaching!", "This must be their leader. Take it down!"], enemyCount: 1, boss: true },
-  { level: 5, title: "The Cure?", dialogue: ["You did it! The vessel dropped a container.", "Could this be the cure for Earth? Let's get it home..."], enemyCount: 0 },
+  { level: 1, title: "The Anomaly", dialogue: ["Captain, we've detected a strange energy signature.", "A powerful looking ship is guarding it.", "Proceed with caution."], enemyCount: 10, scoreToAdvance: 250, boss: true },
+  { level: 2, title: "First Contact", dialogue: ["Another one!", "They don't seem friendly. Defend yourself!"], enemyCount: 20, scoreToAdvance: 500, boss: true },
+  { level: 3, title: "The Swarm", dialogue: ["They're coming in waves!", "Hold them off while we analyze their patterns. Another big one inbound!"], enemyCount: 30, scoreToAdvance: 1000, boss: true },
+  { level: 4, title: "The Source", dialogue: ["A massive vessel is approaching!", "This must be the source. Take it down and secure the cure!"], enemyCount: 40, scoreToAdvance: 1500, boss: true },
+  { level: 5, title: "Humanity's Hope", dialogue: ["You did it! You secured the final piece of the cure.", "Let's get it home..."], enemyCount: 0, scoreToAdvance: 99999, boss: false },
 ];
 
 const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
@@ -26,10 +26,11 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const [gameState, setGameState] = useState<'menu' | 'playing' | 'paused' | 'gameOver' | 'levelTransition' | 'storyEnd'>('menu');
   const [score, setScore] = useState(0);
   const [currentLevel, setCurrentLevel] = useState(1);
+  const [curesCollected, setCuresCollected] = useState(0);
   const [currentDialogue, setCurrentDialogue] = useState<string[]>([]);
   const [dialogueIndex, setDialogueIndex] = useState(0);
   const [isBossFight, setIsBossFight] = useState(false);
-  const nextBossScoreRef = useRef(1000);
+  const enemiesToSpawnRef = useRef(0);
 
   // Refs for game objects to avoid re-renders in game loop
   const playerRef = useRef<Player>();
@@ -43,6 +44,25 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const difficultySettingsRef = useRef({ enemySpawnRate: 1, enemyAttackPower: 1, enemySpeed: 1, powerUpFrequency: 0.1 });
   const fireCooldownRef = useRef(0);
 
+  const startLevel = useCallback((level: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const levelData = storyLevels[level - 1];
+    if (!levelData) return;
+    
+    setCurrentLevel(level);
+    enemiesToSpawnRef.current = levelData.enemyCount;
+
+    if (mode === 'story') {
+      setCurrentDialogue(levelData.dialogue);
+      setDialogueIndex(0);
+      setGameState('levelTransition');
+    } else {
+      setGameState('playing');
+    }
+  }, [mode]);
+
   const resetGame = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -55,20 +75,11 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     bulletsRef.current = [];
     powerUpsRef.current = [];
     setScore(0);
+    setCuresCollected(0);
     gameTimeRef.current = 0;
-    setCurrentLevel(1);
     setIsBossFight(false);
-    nextBossScoreRef.current = 1000;
-    
-    if (mode === 'story') {
-      const levelData = storyLevels[0];
-      setCurrentDialogue(levelData.dialogue);
-      setDialogueIndex(0);
-      setGameState('levelTransition');
-    } else {
-      setGameState('playing');
-    }
-  }, [mode]);
+    startLevel(1);
+  }, [startLevel]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -92,18 +103,17 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       setDialogueIndex(prev => prev + 1);
     } else {
       setGameState('playing');
+      if (mode === 'story' && storyLevels[currentLevel - 1]?.boss && !isBossFight && enemiesToSpawnRef.current <= 0) {
+        spawnBoss(canvasRef.current!);
+      }
     }
   };
 
   const advanceLevel = () => {
-    if (mode === 'story' && !isBossFight) {
+    if (mode === 'story') {
       const nextLevelIndex = storyLevels.findIndex(l => l.level === currentLevel + 1);
-      if (nextLevelIndex !== -1) {
-        setCurrentLevel(prev => prev + 1);
-        const levelData = storyLevels[nextLevelIndex];
-        setCurrentDialogue(levelData.dialogue);
-        setDialogueIndex(0);
-        setGameState('levelTransition');
+      if (nextLevelIndex !== -1 && storyLevels[nextLevelIndex]) {
+        startLevel(currentLevel + 1);
       } else {
         setGameState('storyEnd');
       }
@@ -111,17 +121,20 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   };
 
   const spawnBoss = (canvas: HTMLCanvasElement) => {
+    if (!canvas) return;
+    const bossHealth = 20 + (currentLevel * 10);
     enemiesRef.current.push({
       x: canvas.width / 2, y: 100, radius: 40, speed: 100,
-      health: 20 + (currentLevel * 5), type: 'boss', color: '#D82E2E',
+      health: bossHealth, type: 'boss', color: '#D82E2E',
       dx: Math.random() < 0.5 ? 1 : -1, dy: 0, fireCooldown: 1
     });
     setIsBossFight(true);
     toast({ title: "Boss Incoming!", description: "A powerful enemy appears!" });
   };
   
-  // AI Difficulty Adjustment
+  // AI Difficulty Adjustment (for endless mode)
   useEffect(() => {
+    if (mode !== 'endless') return;
     const interval = setInterval(async () => {
       if (gameState === 'playing' && playerRef.current) {
         const settings = await getAdaptiveDifficulty({
@@ -135,7 +148,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       }
     }, 15000); // Adjust difficulty every 15 seconds
     return () => clearInterval(interval);
-  }, [gameState, score, currentLevel]);
+  }, [gameState, score, currentLevel, mode]);
 
   // Game Loop
   useEffect(() => {
@@ -209,15 +222,18 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
         if (b.y < 0 || b.y > canvas.height) bulletsRef.current.splice(i, 1);
       });
       
-      // Spawn enemies (if not a boss fight)
-      if (!isBossFight) {
-        const spawnRate = mode === 'endless' ? difficultySettingsRef.current.enemySpawnRate : 2;
-        if (Math.random() < 0.01 * spawnRate) {
-          enemiesRef.current.push({
-            x: Math.random() * canvas.width, y: -20, radius: 15, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
-            health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1
-          });
-        }
+      // Spawn enemies
+      const spawnRate = mode === 'endless' ? difficultySettingsRef.current.enemySpawnRate : 2;
+      const shouldSpawnStoryEnemy = mode === 'story' && enemiesToSpawnRef.current > 0 && !isBossFight;
+
+      if (shouldSpawnStoryEnemy || mode === 'endless') {
+          if (Math.random() < 0.01 * spawnRate) {
+              enemiesRef.current.push({
+                  x: Math.random() * canvas.width, y: -20, radius: 15, speed: 50 + Math.random() * 50 * difficultySettingsRef.current.enemySpeed,
+                  health: 1, type: 'standard', color: '#FF5A5A', dx: 0, dy: 1
+              });
+              if(shouldSpawnStoryEnemy) enemiesToSpawnRef.current--;
+          }
       }
       
       // Spawn power-ups
@@ -263,12 +279,15 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
             bulletsRef.current.splice(bi, 1);
             e.health -= 1;
             if (e.health <= 0) {
-              enemiesRef.current.splice(ei, 1);
-              setScore(s => s + (e.type === 'boss' ? 100 : 10));
+              const enemyScore = e.type === 'boss' ? 100 : 10;
+              setScore(s => s + enemyScore);
+              
               if (e.type === 'boss') {
-                setIsBossFight(false);
-                nextBossScoreRef.current += 1000;
+                  powerUpsRef.current.push({ x: e.x, y: e.y, radius: 15, speed: 100, dx: 0, dy: 1, type: 'cure' });
+                  setIsBossFight(false);
               }
+              
+              enemiesRef.current.splice(ei, 1);
             }
           }
         });
@@ -303,19 +322,22 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
           if (pu.type === 'doubleShot') {
             p.powerUps.doubleShot = { active: true, duration: 8 };
             toast({ title: "Power-up!", description: "Double Shot active for 8 seconds!" });
+          } else if (pu.type === 'cure') {
+            setCuresCollected(c => c + 1);
+            toast({ title: "Cure collected!", description: `You've found a piece of the cure.` });
+            if (mode === 'story') {
+              advanceLevel();
+            }
           }
         }
       });
       
       // Story mode level completion & Boss spawn
-      if (mode === 'story' && !isBossFight) {
-         if (score >= nextBossScoreRef.current) {
-           spawnBoss(canvas);
-         } else if (enemiesRef.current.length === 0 && score / 10 >= storyLevels[currentLevel - 1].enemyCount) {
-             if (!storyLevels[currentLevel - 1].boss) {
-                 advanceLevel();
-             }
-         }
+      if (mode === 'story' && !isBossFight && enemiesToSpawnRef.current <= 0 && enemiesRef.current.length === 0) {
+        const levelData = storyLevels[currentLevel - 1];
+        if (levelData && levelData.boss) {
+            spawnBoss(canvas);
+        }
       }
     };
 
@@ -354,14 +376,24 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 
       // Draw power-ups
       powerUpsRef.current.forEach(pu => {
-          ctx.fillStyle = '#FFD700';
-          ctx.save();
-          ctx.translate(pu.x, pu.y);
-          ctx.rotate(gameTimeRef.current * 2);
-          ctx.fillRect(-pu.radius, -pu.radius, pu.radius * 2, pu.radius * 2);
-          ctx.restore();
-          ctx.fillStyle = 'black';
-          ctx.fillText('D', pu.x-4, pu.y+4)
+          if (pu.type === 'doubleShot') {
+            ctx.fillStyle = '#FFD700';
+            ctx.save();
+            ctx.translate(pu.x, pu.y);
+            ctx.rotate(gameTimeRef.current * 2);
+            ctx.fillRect(-pu.radius, -pu.radius, pu.radius * 2, pu.radius * 2);
+            ctx.restore();
+            ctx.fillStyle = 'black';
+            ctx.fillText('D', pu.x-4, pu.y+4)
+          } else if (pu.type === 'cure') {
+            ctx.fillStyle = '#4CFF7E'; // A nice green for the cure
+            ctx.beginPath();
+            ctx.arc(pu.x, pu.y, pu.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'black';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText('C', pu.x-4, pu.y+4);
+          }
       });
     };
 
@@ -408,7 +440,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       canvas.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [gameState, advanceLevel, toast, isBossFight, score, currentLevel]);
+  }, [gameState, toast, isBossFight, score, currentLevel, startLevel, mode, currentDialogue, dialogueIndex]);
 
   return (
     <div className="relative h-full w-full">
@@ -425,7 +457,13 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
               <p className="font-headline text-4xl">{score}</p>
               <p className="text-sm text-muted-foreground">{mode === 'story' ? `Level ${currentLevel}` : 'Endless'}</p>
             </div>
-            <div className="w-1/3 text-right">
+            <div className="flex w-1/3 items-center justify-end gap-2">
+              {mode === 'story' && (
+                <div className="text-right">
+                  <p className="font-headline text-2xl text-green-400">{curesCollected} / 4</p>
+                  <p className="text-sm text-muted-foreground">Cures</p>
+                </div>
+              )}
               <Button size="sm" variant="outline" className="pointer-events-auto" onClick={() => setGameState(g => g === 'playing' ? 'paused' : 'playing')}>
                 {gameState === 'paused' ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
               </Button>
@@ -465,8 +503,14 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
             <div className="max-w-2xl text-center p-8">
                 <h2 className="font-headline text-4xl text-primary mb-4">{gameState === 'storyEnd' ? 'Mission Complete' : storyLevels[currentLevel - 1]?.title}</h2>
                 <p className="text-xl mb-8">{gameState === 'storyEnd' ? "You've secured the package. Now, let's bring it home and save humanity." : currentDialogue[dialogueIndex]}</p>
-                <Button size="lg" onClick={gameState === 'storyEnd' ? () => {} : handleNextDialogue}>
-                    {gameState === 'storyEnd' ? <Link href="/">Return to Main Menu</Link> : "Continue"}
+                 <Button size="lg" onClick={() => {
+                  if (gameState === 'storyEnd') {
+                    // This will be a Link component, so just let it navigate
+                  } else {
+                    handleNextDialogue();
+                  }
+                }}>
+                  {gameState === 'storyEnd' ? <Link href="/">Return to Main Menu</Link> : "Continue"}
                 </Button>
             </div>
         </div>
