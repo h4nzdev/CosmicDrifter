@@ -452,14 +452,26 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
                   const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
                   const baseSpeed = 200;
 
+                  const getBulletColor = () => {
+                      if(currentLevel === 1) return 'yellow';
+                      if(currentLevel === 2) return 'red';
+                      if(currentLevel === 3) return 'orange';
+                      return 'black';
+                  }
+                  
+                  const getBulletBorderColor = () => {
+                    if (currentLevel === 4) return 'red';
+                    return undefined;
+                  }
+
                   // Special attack every 5 shots
                   if (e.shotsFired % 5 === 0) {
                     if(currentLevel === 1) { // Lvl 1: Big bullet
-                        bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 15, speed: baseSpeed * 0.8, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+                        bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 15, speed: baseSpeed * 0.8, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer), color: getBulletColor() });
                     } else if (currentLevel === 2) { // Lvl 2: 2 Big bullets
                         const spread = 0.2;
-                        bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 15, speed: baseSpeed * 0.8, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
-                        bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 15, speed: baseSpeed * 0.8, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
+                        bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 15, speed: baseSpeed * 0.8, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread), color: getBulletColor() });
+                        bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 15, speed: baseSpeed * 0.8, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread), color: getBulletColor() });
                     } else if (currentLevel === 3) { // Lvl 3: Laser
                         e.isFiringLaser = true;
                         e.laserDuration = 1.5; // seconds
@@ -470,17 +482,27 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
                     }
                   } else {
                     // Regular attack
+                    const bulletProps = {
+                      owner: 'enemy' as const,
+                      x: e.x,
+                      y: e.y,
+                      radius: 8,
+                      speed: baseSpeed,
+                      color: getBulletColor(),
+                      borderColor: getBulletBorderColor(),
+                    };
+
                     if (currentLevel === 1) {
-                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+                      bulletsRef.current.push({ ...bulletProps, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
                     } else if (currentLevel === 2) {
                       const spread = 0.15; // Radians
-                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
-                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
+                      bulletsRef.current.push({ ...bulletProps, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
+                      bulletsRef.current.push({ ...bulletProps, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
                     } else { // Level 3 and 4
                       const spread = 0.25; // Radians
-                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
-                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
-                      bulletsRef.current.push({ owner: 'enemy', x: e.x, y: e.y, radius: 8, speed: baseSpeed, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
+                      bulletsRef.current.push({ ...bulletProps, dx: Math.cos(angleToPlayer), dy: Math.sin(angleToPlayer) });
+                      bulletsRef.current.push({ ...bulletProps, dx: Math.cos(angleToPlayer - spread), dy: Math.sin(angleToPlayer - spread) });
+                      bulletsRef.current.push({ ...bulletProps, dx: Math.cos(angleToPlayer + spread), dy: Math.sin(angleToPlayer + spread) });
                     }
                   }
               }
@@ -643,10 +665,16 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       
       // Draw bullets
       bulletsRef.current.forEach(b => {
-        ctx.fillStyle = b.owner === 'player' ? '#50B0BE' : '#FFA500';
+        ctx.fillStyle = b.owner === 'player' ? '#50B0BE' : (b.color || '#FFA500');
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
         ctx.fill();
+
+        if (b.borderColor) {
+          ctx.strokeStyle = b.borderColor;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
       });
       
       // Draw enemies

@@ -33,6 +33,8 @@ export interface Enemy extends GameObject {
 
 export interface Bullet extends GameObject {
   owner?: 'player' | 'enemy';
+  color?: string;
+  borderColor?: string;
 }
 
 export type PowerUpType = 'shield' | 'rapidFire' | 'health' | 'multiShot' | 'cure';
