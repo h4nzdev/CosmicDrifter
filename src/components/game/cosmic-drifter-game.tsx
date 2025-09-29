@@ -8,7 +8,7 @@ import { getAdaptiveDifficulty } from '@/app/actions';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Play, Pause } from 'lucide-react';
+import { Play, Pause, Home, Volume2, VolumeX } from 'lucide-react';
 import GameOverDialog from './game-over-dialog';
 import { cn } from '@/lib/utils';
 import { useAudio } from '@/hooks/use-audio';
@@ -30,7 +30,7 @@ const storyLevels: StoryLevel[] = [
 
 const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { isMuted } = useAudio();
+  const { isMuted, toggleMute } = useAudio();
 
   // Game state
   const [gameState, setGameState] = useState<'loading' | 'menu' | 'playing' | 'paused' | 'gameOver' | 'levelTransition' | 'storyEnd'>('loading');
@@ -119,6 +119,10 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
     setIsBossFight(false);
     setGameState('menu');
   }, [mode]);
+
+  const startGame = useCallback(() => {
+    startLevel(1);
+  }, [startLevel]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -876,7 +880,7 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [gameState, isBossFight, score, currentLevel, startLevel, mode, currentDialogue, dialogueIndex, resetGame, showNotification, advanceLevel, isMuted]);
+  }, [gameState, isBossFight, score, currentLevel, startLevel, mode, currentDialogue, dialogueIndex, resetGame, showNotification, advanceLevel, isMuted, startGame]);
 
   const getPowerUpTimer = () => {
       const p = playerRef.current;
@@ -958,14 +962,26 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
       {gameState === 'menu' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm">
             <h2 className="font-headline text-5xl mb-8">Ready?</h2>
-            <Button size="lg" onClick={() => startLevel(1)}>Start Game</Button>
+            <Button size="lg" onClick={startGame}>Start Game</Button>
         </div>
       )}
 
       {gameState === 'paused' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm">
             <h2 className="font-headline text-5xl mb-8">Paused</h2>
-            <Button size="lg" onClick={() => setGameState('playing')}>Resume</Button>
+            <div className="flex flex-col gap-4 w-48">
+              <Button size="lg" onClick={() => setGameState('playing')}>Resume</Button>
+              <Link href="/" passHref>
+                <Button size="lg" variant="secondary" className="w-full">
+                  <Home className="mr-2 h-5 w-5" />
+                  Main Menu
+                </Button>
+              </Link>
+              <Button size="lg" variant="outline" onClick={toggleMute}>
+                {isMuted ? <VolumeX className="mr-2 h-5 w-5" /> : <Volume2 className="mr-2 h-5 w-5" />}
+                Sound
+              </Button>
+            </div>
         </div>
       )}
       
@@ -997,6 +1013,3 @@ const CosmicDrifterGame = ({ mode }: { mode: 'story' | 'endless' }) => {
 };
 
 export default CosmicDrifterGame;
-
-
-
